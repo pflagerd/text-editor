@@ -87,8 +87,11 @@ window.addEventListener('message', e => {
   if (typeof msg.title === 'string') { document.title = msg.title; return; }
   if (typeof msg.dirty === 'boolean') { dirty = msg.dirty; return; }
   if (msg.close === true) {
-    // The app's Quit, or its last tab closed: close this Chrome tab
+    // The app's Quit, or its last tab closed: close this Chrome tab. In a
+    // workbench panel, closing the Chrome tab would close the whole
+    // workbench; leave the panel empty instead.
     dirty = false;
+    if (framedByWorkbench) { frame.remove(); frame = null; showError('text-editor: closed.'); return; }
     chrome.tabs.getCurrent(t => { if (t) chrome.tabs.remove(t.id); else window.close(); });
     return;
   }
