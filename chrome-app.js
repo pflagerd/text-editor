@@ -1,7 +1,8 @@
 'use strict';
 // chrome-app.js — run a local web UI in Chrome, driven by node, with no HTTP
 // server. Written to be lifted into other tools unchanged (it knows nothing
-// about dolphin-lite-web); it uses only node built-ins.
+// about dolphin-lite-web); it uses only node built-ins. (text-editor's copy
+// adds the appWindows option to dolphin-lite-web's at bbc0a4a.)
 //
 // How it works
 //   • node starts Chrome with --remote-debugging-pipe and its own profile
@@ -29,6 +30,9 @@
 //                  //   the first of google-chrome, google-chrome-stable,
 //                  //   chromium, chromium-browser on PATH
 //     chromeArgs,  // optional: extra Chrome flags
+//     appWindows,  // optional: true for app windows (no address bar or tab
+//                  //   strip, and Chrome reserves no shortcuts in them, so
+//                  //   the page gets Ctrl+N, Ctrl+T, Ctrl+W...); see open()
 //   });
 //   const win = await app.open('/?x=1', { width, height, left, top });
 //   win.send('name', data);       // event to that page
@@ -149,6 +153,7 @@ class ChromeApp extends EventEmitter {
       chrome.on('exit', () => this._onChromeGone(chrome));
       this._chrome = chrome;
       this._cdp = cdp;
+      this._bin = bin;
       cdp.on('Fetch.requestPaused', (p, sid) => this._onRequest(p, sid));
       cdp.on('Runtime.bindingCalled', (p, sid) => this._onCall(p, sid));
       cdp.on('Target.targetDestroyed', p => this._onTargetGone(p.targetId));
@@ -156,6 +161,7 @@ class ChromeApp extends EventEmitter {
         const w = this._bySession.get(p.sessionId); if (w) this._onTargetGone(w.targetId);
       });
       await cdp.send('Target.setDiscoverTargets', { discover: true });
+      if (this.opts.appWindows) await this._singletonReady();
     })().finally(() => { this._starting = null; });
     return this._starting;
   }
@@ -177,12 +183,47 @@ class ChromeApp extends EventEmitter {
     if (this.windows.size === 0) this.emit('idle');
   }
 
+  // appWindows: a second "chrome --user-data-dir=<ours> --app=URL" hands its
+  // URL to the running Chrome through the profile's SingletonSocket, and
+  // exits. Wait until that socket exists, so the hand-off cannot start a
+  // second Chrome instead.
+  async _singletonReady() {
+    const sock = path.join(this.opts.profileDir, 'SingletonSocket');
+    for (let i = 0; i < 100; i++) {
+      try { fs.lstatSync(sock); return; } catch {}
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
+
+  // appWindows: open an app window on a data: URL carrying a unique token,
+  // and find its target by that token. CDP's Target.createTarget cannot make
+  // app windows; Chrome's --app switch can.
+  // https://chromium.googlesource.com/chromium/src/+/main/chrome/common/chrome_switches.cc (kApp)
+  async _createAppTarget() {
+    const cdp = this._cdp;
+    const token = `chrome-app-${process.pid}-${++ChromeApp._seq}`;
+    const url = `data:text/html,<title>${token}</title>`;
+    const found = new Promise(resolve => {
+      const check = p => {
+        if (p.targetInfo.type === 'page' && p.targetInfo.url.includes(token)) { done(); resolve(p.targetInfo.targetId); }
+      };
+      const done = () => { cdp.off('Target.targetCreated', check); cdp.off('Target.targetInfoChanged', check); clearTimeout(timer); };
+      const timer = setTimeout(() => { done(); resolve(null); }, 10000);
+      cdp.on('Target.targetCreated', check);
+      cdp.on('Target.targetInfoChanged', check);
+    });
+    spawn(this._bin, [`--user-data-dir=${this.opts.profileDir}`, `--app=${url}`],
+      { stdio: 'ignore', detached: true }).unref();
+    return found;
+  }
+
   // Open a page of this app (pathAndQuery like '/?dir=x') in a new window
   async open(pathAndQuery = '/', bounds = {}) {
     await this._ensureChrome();
     const cdp = this._cdp;
     const { width, height, left, top } = bounds;
-    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true });
+    let targetId = this.opts.appWindows ? await this._createAppTarget() : null;
+    if (!targetId) ({ targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true }));
     const want = {};
     if (width > 0 && height > 0) Object.assign(want, { width, height });
     if (Number.isFinite(left) && Number.isFinite(top)) Object.assign(want, { left, top });
@@ -280,5 +321,7 @@ class ChromeApp extends EventEmitter {
     });
   }
 }
+
+ChromeApp._seq = 0;
 
 module.exports = { ChromeApp };

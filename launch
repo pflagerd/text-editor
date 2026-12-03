@@ -46,8 +46,11 @@
 // the extension, links always open a separate window.
 //
 // One window-mode instance runs at a time: a second launch (or link) hands
-// its file to the running one over a Unix socket in $XDG_RUNTIME_DIR, so all
-// windows share one Chrome. It exits when its last window closes.
+// its file to the running one over a Unix socket in $XDG_RUNTIME_DIR, which
+// opens it as a tab in the window used last (as FeatherPad does). All
+// windows share one Chrome, and are Chrome "app" windows: no address bar or
+// tab strip, and Chrome keeps no shortcuts from the page in them. It exits
+// when its last window closes.
 //
 // node drives Chrome over the DevTools protocol through a pipe (see
 // chrome-app.js); the page's file operations are answered by api.js. No TCP
@@ -514,11 +517,34 @@ function runNativeHost(defaultBase) {
   // this one is ours alone, since only one instance runs.
   const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), NAME);
   let app;
-  const openTarget = t => app.open('/' + queryFor(t), savedBounds());
+  let lastWin = null;     // the window used last: new files open as its tabs
+  const openWindow = async t => {
+    const win = await app.open('/' + queryFor(t), savedBounds());
+    lastWin = win;
+    win.on('closed', () => { if (lastWin === win) lastWin = [...app.windows].pop() || null; });
+    // Let the Edit menu's Cut/Copy/Paste use the clipboard
+    app._cdp.send('Browser.grantPermissions', { origin: ORIGIN, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
+    return win;
+  };
+  const openTarget = async (t, newWindow = false) => {
+    if (!newWindow && lastWin && app.windows.has(lastWin)) {
+      await lastWin.send('open', t);
+      app._cdp.send('Page.bringToFront', {}, lastWin.sessionId).catch(() => {});
+      return { tab: true };
+    }
+    await openWindow(t);
+    return { window: true };
+  };
   app = new ChromeApp({
     origin: ORIGIN,
     profileDir: path.join(cache, 'chrome'),
-    handlers: makeApi({ openOther: async t => { await openTarget(t); return { window: true }; } }),
+    appWindows: true,
+    handlers: {
+      ...makeApi({ openOther: openTarget }),
+      // The page got focus: it is where the next file opens
+      focused: async (args, win) => { if (win) lastWin = win; },
+      closeWindow: async (args, win) => { if (win) await win.close(); },
+    },
     serve,
   });
   app.on('error', e => die(`Chrome: ${e.message}`));
@@ -568,5 +594,5 @@ function runNativeHost(defaultBase) {
   app.on('idle', stop);    // the last window closed
 
   console.log(`📝 ${NAME}: ${target.file || target.dir}`);
-  await openTarget(target);
+  await openWindow(target);
 })().catch(e => die(e.stack || e.message));

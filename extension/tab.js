@@ -10,6 +10,7 @@
 //   host → { event, data }            → app   (pushed events)
 //   app → { title }                   → this tab's title
 //   app → { dirty }                   → ask before closing this tab
+//   app → { close: true }             → close this tab
 // Generic: the op names mean nothing here.
 
 const HOST = 'pflagerd_text_editor';
@@ -75,5 +76,11 @@ window.addEventListener('message', e => {
   const msg = e.data || {};
   if (typeof msg.title === 'string') { document.title = msg.title; return; }
   if (typeof msg.dirty === 'boolean') { dirty = msg.dirty; return; }
+  if (msg.close === true) {
+    // The app's Quit, or its last tab closed: close this Chrome tab
+    dirty = false;
+    chrome.tabs.getCurrent(t => { if (t) chrome.tabs.remove(t.id); else window.close(); });
+    return;
+  }
   if (typeof msg.op === 'string') port.postMessage({ id: msg.id || 0, op: msg.op, args: msg.args || {} });
 });

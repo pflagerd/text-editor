@@ -4,36 +4,59 @@ A small plain-text editor in the spirit of [FeatherPad](https://github.com/tsuja
 [dolphin-lite-web](https://github.com/pflagerd/dolphin-lite-web): a `#!/usr/bin/node` launcher drives its own Chrome
 window over the DevTools protocol through a pipe. There is no HTTP server, no TCP port and no npm dependency.
 
-![Find and replace](docs/find.png)
+![The main window](docs/main.png)
+
+## What it looks like
+
+The window is laid out like FeatherPad's (its [`fp.ui`](https://github.com/tsujan/FeatherPad/blob/master/featherpad/fp.ui)):
+a menu bar (File, Edit, Options, Search, Help), a tool bar (New, Open, Save | Undo, Redo, Reload | Find, Replace,
+Jump to | Side-Pane, Session), the files as tabs, a search bar along the bottom, and a status bar with Encoding,
+Lines, Sel. Chars and Words. Colours are KDE Breeze Light, or Breeze Dark (Options → Preferences, or follow the
+desktop). The menus' items and shortcuts are FeatherPad's.
+
+Windows started by `launch` are Chrome *app* windows: no address bar or Chrome tab strip, and Chrome keeps none of
+its shortcuts from the page there, so Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Q mean what they mean in FeatherPad
+([Chromium: `IsReservedCommandOrKey`](https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/ui/browser_command_controller.cc)).
+In a tab of your everyday Chrome (the extension), Chrome keeps Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Shift+Q; use the
+menus for those there.
+
+![The Options menu](docs/options-menu.png)
 
 ## What it does
 
-- Open a file from a link, from the command line, or with **Open…** (Ctrl+O). A file that doesn't exist yet opens
-  empty and is created on the first save.
-- **Save** (Ctrl+S) and **Save As…** (Ctrl+Shift+S). The Save As dialog has a **New folder** button that suggests the
-  next name in a numbered series (`2.1`, `2.2` → `2.3`; `1`, `2` → `3`; `Chapter09` → `Chapter10`).
-- **New** (Ctrl+Alt+N) opens an untitled file whose Save As starts in the current file's folder. Chrome doesn't let a
-  page use Ctrl+N.
-- **Find** (Ctrl+F), **Replace** (Ctrl+R or Ctrl+H), F3 / Shift+F3 for next and previous. Find has match case, whole
-  words, and JavaScript regular expressions (`$1` and `$&` work in the replacement). **Go to line** (Ctrl+L) takes
-  `line` or `line:column`.
-- Line numbers, current-line highlight, bracket matching, auto-indent, Ctrl+/ to comment lines, a word-wrap toggle,
-  and text size (Ctrl+= / Ctrl+- / Ctrl+0).
+- **Files as tabs.** New (Ctrl+N) adds an Untitled tab; Open (Ctrl+O) opens a file as a tab, taking over an empty
+  Untitled one; a file that is open already just gets its tab shown. Another `launch` or a link opens its file as a
+  tab of the window used last. Alt+Left/Right, Alt+Up/Down and F1 (last active tab) move between tabs; Ctrl+Shift+Q
+  closes one, and closing the last closes the window. Detach Tab (Ctrl+T) moves a file to a window of its own. The
+  Side-Pane (Ctrl+Alt+P) lists the tabs. Save/Restore Session (Ctrl+M) keeps named lists of files to open together;
+  File → Recently Modified lists the files saved last.
+- **Save** (Ctrl+S), **Save As** (Ctrl+Shift+S), Save All Files, Reload (Ctrl+Shift+R). The Save As dialog has a
+  **New folder** button that suggests the next name in a numbered series (`2.1`, `2.2` → `2.3`; `1`, `2` → `3`;
+  `Chapter09` → `Chapter10`). A file that doesn't exist yet opens empty and is created on the first save.
+- **Search bar**: searches as you type and highlights every match; Enter / Shift+Enter (or F3 / Shift+F3) for next
+  and previous; match case, whole word and regular expression buttons. **Replace** (Ctrl+R) opens the replacement
+  dock: replace and go to the next or previous match, or Replace All (`$1` and `$&` work in regular expression
+  mode). **Jump to** (Ctrl+J) goes to a line, optionally selecting up to it.
+- **Options**: Line Numbers (Ctrl+L), Wrap Lines (Ctrl+W), Auto-Indentation (Ctrl+I), Syntax Highlighting
+  (Ctrl+Shift+H), the syntax for this file, Font, Preferences (Ctrl+Shift+P). These are remembered.
+- **Edit**: undo/redo, cut/copy/paste, upper/lower/start case (Ctrl+Shift+U / Ctrl+Shift+L), Sort Lines (and
+  reversely), Text Tabs to Spaces, Paste Date and Time (Ctrl+Shift+V). Also Ctrl+/ to comment lines and Ctrl+= /
+  Ctrl+- / Ctrl+0 for the text size.
 - Syntax highlighting for Python, JavaScript/TypeScript, JSON, HTML, XML, CSS, Markdown, shell, C, C++, Java, C#,
-  Kotlin and YAML. The language comes from the file name or a `#!` line, or from the menu at the top right.
-- It asks before you lose changes: when a window or tab is closed, and when you save over a file that changed on disk
-  since you opened it. A file changed on disk while you have no unsaved changes is reloaded when the window gets
-  focus.
-- It keeps the file's line endings (LF or CRLF), its UTF-8 byte-order mark if it had one, and its permissions (it writes
-  in place). Indentation (tabs, or 2/4/8 spaces) is guessed from the file.
-- `?view` on a link (or `--view` on the command line) opens a file read-only, for looking at it with line numbers,
-  highlighting and find. This covers what the `display-text-file` server in cracking-the-coding-interview did.
-- Dark or light colours, following your desktop.
+  Kotlin and YAML, chosen from the file name or a `#!` line, or from the status bar's syntax button.
+- It asks before you lose changes: when a tab or window is closed, and when you save over a file that changed on disk
+  since you opened it. A file changed on disk while you have no unsaved changes is reloaded.
+- It keeps the file's line endings (LF or CRLF), its UTF-8 byte-order mark if it had one, and its permissions (it
+  writes in place). Indentation (tabs, or 2/4/8 spaces) is guessed from the file.
+- `?view` on a link (or `--view` on the command line) opens a file read-only, with an Edit button
+  (Ctrl+Shift+E) to start editing. This covers what the `display-text-file` server in cracking-the-coding-interview
+  did.
+- File → Print (Ctrl+P) prints the text; Document Properties (Ctrl+Shift+D) shows its details.
 
-![Save As, making the next numbered folder](docs/save-as.png)
+![Replacement dock, dark colours](docs/dark-replace.png)
 
-Not in this version: several files as tabs inside one window (each window or tab holds one file), encodings other than
-UTF-8 (other files open read-only), printing, spell checking.
+Not in this version (FeatherPad has them): encodings other than UTF-8 (other files open read-only, shown as
+ISO-8859-1), spell checking, Run (Ctrl+E), dragging tabs between windows.
 
 ## Run it
 
@@ -46,7 +69,7 @@ UTF-8 (other files open read-only), printing, spell checking.
 
 It needs `node` at `/usr/bin/node` and Chrome or Chromium (the first of `google-chrome`, `google-chrome-stable`,
 `chromium`, `chromium-browser` on `PATH`, or `$CHROME_APP_BROWSER`). All windows share one Chrome, which uses its own
-profile in `~/.cache/text-editor/chrome`. Settings (text size, wrap, window size) are kept in
+profile in `~/.cache/text-editor/chrome`. Settings (Options, Preferences, sessions, recent files, window size) are kept in
 `~/.config/text-editor/settings.json`.
 
 ## Links
@@ -94,7 +117,7 @@ and reload the extension.
 | `launch` | the launcher, link handler and native messaging host |
 | `api.js` | the file operations the page calls (read, write, list, mkdir, …) |
 | `index.html`, `app.js`, `style.css` | the editor page |
-| `chrome-app.js`, `cdp.js`, `native-messaging.js` | unchanged copies from dolphin-lite-web at commit `bbc0a4a` |
+| `chrome-app.js`, `cdp.js`, `native-messaging.js` | copies from dolphin-lite-web at commit `bbc0a4a`; `chrome-app.js` adds the `appWindows` option |
 | `extension/` | the Chrome extension for tab mode |
 | `vendor/codemirror/` | [CodeMirror 5.65.21](https://github.com/codemirror/codemirror5) (MIT): the editing component, a subset of its modes and add-ons, unmodified |
 | `test/check-window.js` | an end-to-end check of the editor in window mode |
