@@ -1,0 +1,1 @@
+In `if/else if/else/` statements where single lines appear in the `if` block, indent them on a new line. Same with the `else` and `else if` blocks. Blocks with more than one line should appear with the { on the same line as the `if/else if/else` and the } aligned with the `if/else if/else` on its own line. Code within the {} is indented.
