@@ -110,6 +110,14 @@ Then once in Chrome: `chrome://extensions` → Developer mode → **Load unpacke
 operations run in that process. After editing `index.html`, `app.js` or `style.css`, run `--install-extension` again
 and reload the extension.
 
+### In the workbench
+
+A text-editor tab refuses to run inside another page's frame, except inside
+[pflagerd/workbench](https://github.com/pflagerd/workbench) (extension ID `eplpknohkbedmgnfakaoiekcoolfalmb`), whose
+panels hold apps. There each panel gets its own native host, as a tab of its own would. To allow another framing
+extension, add its origin to `FRAME_ANCESTORS` in `extension/tab.js` and its ID to `extension_ids` in
+`extension/manifest.json`.
+
 ## Files
 
 | File | What it is |
