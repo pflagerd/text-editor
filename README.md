@@ -17,14 +17,22 @@ desktop). The menus' items and shortcuts are FeatherPad's.
 Windows started by `launch` are Chrome *app* windows: no address bar or Chrome tab strip, and Chrome keeps none of
 its shortcuts from the page there, so Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Q mean what they mean in FeatherPad
 ([Chromium: `IsReservedCommandOrKey`](https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/ui/browser_command_controller.cc)).
-In a tab of your everyday Chrome (the extension), Chrome keeps Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Shift+Q; use the
-menus for those there.
+In a tab of your everyday Chrome (the extension), Chrome keeps Ctrl+N, Ctrl+W and Ctrl+Shift+Q; use the menus for
+those there.
+
+**Two modes** (see [CLAUDE.md](CLAUDE.md)):
+
+| | Its own window (`launch`, `?window`) | A tab of your everyday Chrome (the extension) |
+|---|---|---|
+| Files | several, as tabs in the window | one per Chrome tab |
+| New, Open, a link, Restore Session | a new tab in the window | a new Chrome tab, unless this one holds an empty Untitled file |
+| Tab bar, Side-Pane, Detach Tab, tab switching | yes | no |
 
 ![The Options menu](docs/options-menu.png)
 
 ## What it does
 
-- **Files as tabs.** New (Ctrl+N) adds an Untitled tab; Open (Ctrl+O) opens a file as a tab, taking over an empty
+- **Files as tabs** (in a window of its own). New (Ctrl+N) adds an Untitled tab; Open (Ctrl+O) opens a file as a tab, taking over an empty
   Untitled one; a file that is open already just gets its tab shown. Another `launch` or a link opens its file as a
   tab of the window used last. Alt+Left/Right, Alt+Up/Down and F1 (last active tab) move between tabs; Ctrl+Shift+Q
   closes one, and closing the last closes the window. Detach Tab (Ctrl+T) moves a file to a window of its own. The

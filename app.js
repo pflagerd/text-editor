@@ -9,6 +9,11 @@
 // operations are in api.js (and "focused"/"closeWindow" in launch).
 
 const MODE = (window.chromeApp && chromeApp.mode) || 'window';
+// Windows opened by launch hold several files as tabs. In a Chrome tab (the
+// extension) a tab holds one file, and New, Open and links open more Chrome
+// tabs (CLAUDE.md).
+const TABS = MODE === 'window';
+document.documentElement.dataset.mode = MODE;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -253,8 +258,8 @@ function renderTabs() {
 $('tabbar').addEventListener('dblclick', e => { if (e.target === $('tabbar')) newTab(); });
 
 function renderSidePane() {
-  $('sidepane').hidden = !P.sidePane;
-  if (!P.sidePane) return;
+  $('sidepane').hidden = !P.sidePane || !TABS;
+  if ($('sidepane').hidden) return;
   const ul = $('sidelist');
   ul.textContent = '';
   for (const d of docs) {
@@ -626,10 +631,28 @@ function setText(d, text) {
 }
 
 function newTab(dir) {
-  const d = makeDoc({ dir: dir || (cur && cur.dir) || HOME });
+  dir = dir || (cur && cur.dir) || HOME;
+  if (!TABS && cur) {
+    // One file per Chrome tab: keep an empty one, else open another Chrome tab
+    if (isBlank(cur)) {
+      cur.dir = dir;
+      return cur;
+    }
+    openChromeTab({ dir });
+    return null;
+  }
+  const d = makeDoc({ dir });
   docs.splice(cur ? docs.indexOf(cur) + 1 : docs.length, 0, d);
   activate(d);
   return d;
+}
+
+// Tab mode: ask tab.js to open t ({ file, view } or { dir }) in a new Chrome
+// tab, as a text-editor:/// link (each segment percent-encoded, as launch's
+// linkFor does)
+function openChromeTab(t) {
+  const link = 'text-editor://' + (t.file || t.dir).split('/').map(encodeURIComponent).join('/') + (t.view ? '?view' : '');
+  parent.postMessage({ openTab: link }, '*');
 }
 
 // Read path into a doc (new, or d to reload). Resolves with the doc, or null.
@@ -659,6 +682,10 @@ async function readInto(p, d) {
 async function openPath(p, { view = false } = {}) {
   const open = docs.find(d => d.path === p);
   if (open) { activate(open); return open; }
+  if (!TABS && cur && !isBlank(cur)) {
+    openChromeTab({ file: p, view });
+    return null;
+  }
   const d = await readInto(p, makeDoc({ viewOnly: view }));
   if (!d) return null;
   addDoc(d);
@@ -1170,14 +1197,17 @@ async function sessions() {
 function help() {
   const t = el('table');
   for (const m of MENUS) for (const it of m.items) {
-    if (!it || !it.cmd || !COMMANDS[it.cmd].key) continue;
+    const c = typeof it === 'string' && COMMANDS[it];
+    if (!c || !c.key)
+      continue;
     const tr = el('tr');
-    tr.append(el('td', '', COMMANDS[it.cmd].key), el('td', '', `${m.label.replace('&', '')} → ${COMMANDS[it.cmd].label.replace('&', '')}`));
+    tr.append(el('td', '', c.key), el('td', '', `${m.label.replace('&', '')} → ${c.label.replace('&', '')}`));
     t.append(tr);
   }
   const body = el('div');
   body.append(el('p', '', 'Keyboard shortcuts (the same as FeatherPad\'s). Extra: Ctrl+/ comments lines; F3 and Shift+F3 find again; Ctrl+= and Ctrl+- change the text size.'), t);
-  if (MODE === 'tab') body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Windows opened by launch get every shortcut.'));
+  if (MODE === 'tab')
+    body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Each Chrome tab holds one file: New and Open open another Chrome tab. Windows opened by launch hold several files as tabs and get every shortcut.'));
   modal({ title: 'Help', body, buttons: [{ label: 'Close', value: true, primary: true }] });
 }
 function about() {
@@ -1197,13 +1227,13 @@ const COMMANDS = {
   new:        C('&New', 'Ctrl+N', () => newTab()),
   open:       C('&Open', 'Ctrl+O', openFile),
   session:    C('Sa&ve/Restore Session', 'Ctrl+M', sessions),
-  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane }),
-  detach:     C('&Detach Tab', 'Ctrl+T', detachTab),
-  lastActive: C('Last Active Tab', 'F1', () => { if (lastActive && docs.includes(lastActive)) activate(lastActive); }),
-  nextTab:    C('Ne&xt Tab', 'Alt+Right', () => activate(docs[(docs.indexOf(cur) + 1) % docs.length])),
-  prevTab:    C('Previous Ta&b', 'Alt+Left', () => activate(docs[(docs.indexOf(cur) - 1 + docs.length) % docs.length])),
-  lastTab:    C('&Last Tab', 'Alt+Up', () => activate(docs[docs.length - 1])),
-  firstTab:   C('&First Tab', 'Alt+Down', () => activate(docs[0])),
+  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane, tabs: true }),
+  detach:     C('&Detach Tab', 'Ctrl+T', detachTab, { tabs: true }),
+  lastActive: C('Last Active Tab', 'F1', () => { if (lastActive && docs.includes(lastActive)) activate(lastActive); }, { tabs: true }),
+  nextTab:    C('Ne&xt Tab', 'Alt+Right', () => activate(docs[(docs.indexOf(cur) + 1) % docs.length]), { tabs: true }),
+  prevTab:    C('Previous Ta&b', 'Alt+Left', () => activate(docs[(docs.indexOf(cur) - 1 + docs.length) % docs.length]), { tabs: true }),
+  lastTab:    C('&Last Tab', 'Alt+Up', () => activate(docs[docs.length - 1]), { tabs: true }),
+  firstTab:   C('&First Tab', 'Alt+Down', () => activate(docs[0]), { tabs: true }),
   reload:     C('Reload', 'Ctrl+Shift+R', () => reload()),
   save:       C('&Save', 'Ctrl+S', () => save()),
   saveAs:     C('Save &As', 'Ctrl+Shift+S', () => saveAs()),
@@ -1255,6 +1285,13 @@ const COMMANDS = {
   zoomReset:  C('Normal Text Size', 'Ctrl+0', () => zoom(0)),
 };
 
+// Tab mode has no tabs: drop the commands that show, switch or move them
+if (!TABS) {
+  for (const [id, c] of Object.entries(COMMANDS))
+    if (c.tabs)
+      delete COMMANDS[id];
+}
+
 // Menus: command ids, '-' for a separator, { sub, items } for a submenu
 const MENUS = [
   { label: '&File', items: ['new', 'open', { sub: 'Recently &Modified', items: () => recentItems() }, 'session', 'sidePane', '-',
@@ -1302,7 +1339,12 @@ function buildMenubar() {
 }
 
 function resolveItems(items) {
-  return (typeof items === 'function' ? items() : items).map(it => {
+  // Skip commands this mode doesn't have, then separators left doubled or
+  // at either end
+  const list = (typeof items === 'function' ? items() : items)
+    .filter(it => typeof it !== 'string' || it === '-' || COMMANDS[it])
+    .filter((it, i, a) => it !== '-' || (i > 0 && i < a.length - 1 && a[i + 1] !== '-'));
+  return list.map(it => {
     if (it === '-') return '-';
     if (typeof it === 'string') {
       const c = COMMANDS[it];
@@ -1428,6 +1470,8 @@ function buildToolbar() {
     if (t === '-') { bar.append(el('span', 'sep')); continue; }
     const [cmd, ic] = t;
     const c = COMMANDS[cmd];
+    if (!c)
+      continue;   // not in this mode
     const b = el('button');
     b.dataset.cmd = cmd;
     b.innerHTML = icon(ic);

@@ -11,6 +11,7 @@
 //   app → { title }                   → this tab's title
 //   app → { dirty }                   → ask before closing this tab
 //   app → { close: true }             → close this tab
+//   app → { openTab: link }           → open link in a new tab
 // Generic: the op names mean nothing here.
 
 const HOST = 'pflagerd_text_editor';
@@ -93,6 +94,13 @@ window.addEventListener('message', e => {
     dirty = false;
     if (framedByWorkbench) { frame.remove(); frame = null; showError('text-editor: closed.'); return; }
     chrome.tabs.getCurrent(t => { if (t) chrome.tabs.remove(t.id); else window.close(); });
+    return;
+  }
+  if (typeof msg.openTab === 'string') {
+    // One file per Chrome tab: New, Open or a session opens another tab,
+    // next to this one
+    const url = chrome.runtime.getURL('tab.html') + '?link=' + encodeURIComponent(msg.openTab);
+    chrome.tabs.getCurrent(t => chrome.tabs.create(t ? { url, index: t.index + 1, openerTabId: t.id } : { url }));
     return;
   }
   if (typeof msg.op === 'string') port.postMessage({ id: msg.id || 0, op: msg.op, args: msg.args || {} });
