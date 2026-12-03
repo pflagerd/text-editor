@@ -1,0 +1,12 @@
+{
+  "name": "text-editor",
+  "version": "1.0.0",
+  "description": "A small FeatherPad-style plain-text editor: a Chrome window driven by node over the DevTools protocol (no HTTP server, no npm dependencies)",
+  "license": "MIT",
+  "bin": {
+    "text-editor": "launch"
+  },
+  "scripts": {
+    "start": "./launch"
+  }
+}
