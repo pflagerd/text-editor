@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>text-editor</title>
+<title>Untitled</title>
 <!-- launch serves these files in window mode, and inlines them into
      extension/app.html for tab mode (launch --install-extension), so keep
      each one on a line of its own in exactly this form. -->
@@ -11,63 +11,70 @@
 </head>
 <body>
 
-<header id="toolbar">
-  <button data-cmd="new"     title="New (Ctrl+Alt+N)">New</button>
-  <button data-cmd="open"    title="Open (Ctrl+O)">Open…</button>
-  <button data-cmd="save"    title="Save (Ctrl+S)">Save</button>
-  <button data-cmd="saveAs"  title="Save As (Ctrl+Shift+S)">Save As…</button>
-  <span class="sep"></span>
-  <button data-cmd="undo"    title="Undo (Ctrl+Z)">Undo</button>
-  <button data-cmd="redo"    title="Redo (Ctrl+Shift+Z or Ctrl+Y)">Redo</button>
-  <span class="sep"></span>
-  <button data-cmd="find"    title="Find (Ctrl+F)">Find</button>
-  <button data-cmd="replace" title="Replace (Ctrl+R or Ctrl+H)">Replace</button>
-  <button data-cmd="goto"    title="Go to line (Ctrl+L)">Go to line</button>
-  <span class="sep"></span>
-  <button data-cmd="wrap" id="btn-wrap" title="Wrap long lines">Wrap</button>
-  <button data-cmd="zoomOut" title="Smaller text (Ctrl+-)">A−</button>
-  <button data-cmd="zoomIn"  title="Larger text (Ctrl+=)">A+</button>
-  <span class="grow"></span>
-  <label title="Syntax highlighting">
-    <select id="language"></select>
-  </label>
-</header>
+<!-- Laid out like FeatherPad's main window (featherpad/fp.ui): menu bar,
+     tool bar, tabs (with an optional side pane), the replace dock, the
+     jump-to bar, the search bar and the status bar. app.js fills the menus
+     and the tool bar. -->
+<nav id="menubar" role="menubar"></nav>
+<div id="toolbar" role="toolbar"></div>
 
-<div id="notice" hidden>
-  <span id="notice-text"></span>
-  <span id="notice-buttons"></span>
+<div id="main">
+  <aside id="sidepane" hidden>
+    <ul id="sidelist"></ul>
+  </aside>
+  <section id="docarea">
+    <div id="tabbar" role="tablist"></div>
+    <div id="notice" hidden>
+      <span id="notice-text"></span>
+      <span id="notice-buttons"></span>
+    </div>
+    <div id="editor"></div>
+  </section>
 </div>
 
-<main id="editor"></main>
+<div id="replacedock" class="bar" hidden>
+  <span class="title">Replacement</span>
+  <input id="rd-find" placeholder="Search for" spellcheck="false">
+  <input id="rd-replace" placeholder="Replace with" spellcheck="false" title="In regular expression mode, $1 and $&amp; insert what the match captured">
+  <button id="rd-next" class="icon" title="Replace and go to the next match"></button>
+  <button id="rd-prev" class="icon" title="Replace and go to the previous match"></button>
+  <button id="rd-all" class="icon" title="Replace all"></button>
+  <span id="rd-count"></span>
+  <span class="grow"></span>
+  <button id="rd-close" class="icon flat" title="Close (Esc)"></button>
+</div>
 
-<div id="findbar" hidden>
-  <div class="row">
-    <input id="find-text" placeholder="Find" spellcheck="false">
-    <button id="find-prev" title="Previous (Shift+F3, Shift+Enter)">↑</button>
-    <button id="find-next" title="Next (F3, Enter)">↓</button>
-    <label><input type="checkbox" id="find-case"> Match case</label>
-    <label><input type="checkbox" id="find-word"> Whole words</label>
-    <label><input type="checkbox" id="find-regex"> Regular expression</label>
-    <span id="find-count"></span>
-    <span class="grow"></span>
-    <button id="find-close" title="Close (Esc)">✕</button>
-  </div>
-  <div class="row" id="replace-row">
-    <input id="replace-text" placeholder="Replace with ($1, $& in regular expression mode)" spellcheck="false">
-    <button id="replace-one">Replace</button>
-    <button id="replace-all">Replace all</button>
-  </div>
+<div id="jumpbar" class="bar" hidden>
+  <label>Jump to line: <input id="jump-line" type="number" min="1" value="1"></label>
+  <label><input id="jump-select" type="checkbox"> Select text</label>
+  <span id="jump-max"></span>
+  <span class="grow"></span>
+  <button id="jump-close" class="icon flat" title="Close (Esc)"></button>
+</div>
+
+<div id="searchbar" class="bar">
+  <input id="search" list="search-history" placeholder="Search..." spellcheck="false" autocomplete="off">
+  <datalist id="search-history"></datalist>
+  <button id="s-next" class="icon" title="Next (Enter, F3)"></button>
+  <button id="s-prev" class="icon" title="Previous (Shift+Enter, Shift+F3)"></button>
+  <button id="s-case" class="icon toggle" title="Match case"></button>
+  <button id="s-word" class="icon toggle" title="Whole word"></button>
+  <button id="s-regex" class="icon toggle" title="Regular expression"></button>
 </div>
 
 <footer id="status">
-  <span id="st-path"></span>
+  <span><b>Encoding:</b> <i id="st-enc">UTF-8</i></span>
+  <span><b>Lines:</b> <i id="st-lines">1</i></span>
+  <span><b>Sel. Chars:</b> <i id="st-sel">0</i></span>
+  <span><b>Words:</b> <i id="st-words">0</i></span>
   <span class="grow"></span>
+  <span id="st-ro" hidden></span>
   <span id="st-pos"></span>
-  <span id="st-indent"></span>
   <span id="st-eol"></span>
-  <span id="st-enc"></span>
-  <span id="st-ro" hidden>Read-only</span>
+  <button id="st-syntax" class="flat" title="Syntax highlighting"></button>
 </footer>
+
+<div id="menu-popup" class="menu" role="menu" hidden></div>
 
 <div id="modal-back" hidden>
   <div id="modal" role="dialog" aria-modal="true">
@@ -77,8 +84,9 @@
   </div>
 </div>
 
+<pre id="print-area"></pre>
+
 <script src="vendor/codemirror/lib/codemirror.js"></script>
-<script src="vendor/codemirror/mode/meta.js"></script>
 <script src="vendor/codemirror/addon/mode/overlay.js"></script>
 <script src="vendor/codemirror/addon/search/searchcursor.js"></script>
 <script src="vendor/codemirror/addon/selection/active-line.js"></script>

@@ -111,10 +111,11 @@ function makeApi({ openOther } = {}) {
     },
 
     // Open another window (window mode) or tab (tab mode)
-    async open({ file = null, dir = null, view = false }) {
+    // newWindow: a window of its own, not a tab of the window last used
+    async open({ file = null, dir = null, view = false, newWindow = false }) {
       if (!openOther) throw new Error('Cannot open another editor from here');
-      if (file) return openOther({ file: abs(file), view: !!view });
-      return openOther({ dir: abs(dir || os.homedir()) });
+      if (file) return openOther({ file: abs(file), view: !!view }, !!newWindow);
+      return openOther({ dir: abs(dir || os.homedir()) }, !!newWindow);
     },
 
     async settingsGet() {
