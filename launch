@@ -82,21 +82,41 @@ function die(msg) { console.error(`❌  ${msg}`); process.exit(1); }
 function parseArgs(argv) {
   const o = { target: null, url: null, view: false, base: null, install: false, uninstall: false,
               installExt: false, uninstallExt: false };
-  const value = (i, name) => { if (i >= argv.length) die(`${name} needs a value`); return argv[i]; };
+  const value = (i, name) => {
+    if (i >= argv.length)
+      die(`${name} needs a value`);
+    return argv[i];
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--url') o.url = value(++i, a);
-    else if (a === '--view') o.view = true;
-    else if (a === '--base') o.base = value(++i, a);
-    else if (a === '--install-url-handler') o.install = true;
-    else if (a === '--uninstall-url-handler') o.uninstall = true;
-    else if (a === '--install-extension') o.installExt = true;
-    else if (a === '--uninstall-extension') o.uninstallExt = true;
-    else if (a === '-h' || a === '--help') { printHelp(); process.exit(0); }
-    else if (a === '--') { o.target = argv[i + 1] ?? null; break; }
-    else if (a.startsWith('-')) die(`Unknown option: ${a} (see --help)`);
-    else if (o.target === null) o.target = a;
-    else die(`Only one file may be given (got '${o.target}' and '${a}')`);
+    if (a === '--url')
+      o.url = value(++i, a);
+    else if (a === '--view')
+      o.view = true;
+    else if (a === '--base')
+      o.base = value(++i, a);
+    else if (a === '--install-url-handler')
+      o.install = true;
+    else if (a === '--uninstall-url-handler')
+      o.uninstall = true;
+    else if (a === '--install-extension')
+      o.installExt = true;
+    else if (a === '--uninstall-extension')
+      o.uninstallExt = true;
+    else if (a === '-h' || a === '--help') {
+      printHelp();
+      process.exit(0);
+    }
+    else if (a === '--') {
+      o.target = argv[i + 1] ?? null;
+      break;
+    }
+    else if (a.startsWith('-'))
+      die(`Unknown option: ${a} (see --help)`);
+    else if (o.target === null)
+      o.target = a;
+    else
+      die(`Only one file may be given (got '${o.target}' and '${a}')`);
   }
   return o;
 }
@@ -105,7 +125,8 @@ function printHelp() {
   // The comment block at the top of this file is the help text
   const body = [];
   for (const line of fs.readFileSync(__filename, 'utf8').split('\n').slice(2)) {
-    if (!line.startsWith('//')) break;
+    if (!line.startsWith('//'))
+      break;
     body.push(line.replace(/^\/\/ ?/, ''));
   }
   console.log(body.join('\n'));
@@ -116,7 +137,8 @@ function printHelp() {
 // { file } (it may not exist yet). Paths are absolute.
 function targetOf(p) {
   const st = fs.statSync(p, { throwIfNoEntry: false });
-  if (st && st.isDirectory()) return { dir: fs.realpathSync(p) };
+  if (st && st.isDirectory())
+    return { dir: fs.realpathSync(p) };
   // Resolve symlinks in the directory part only, so a new file still works
   const dir = path.dirname(p);
   const realDir = fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? fs.realpathSync(dir) : dir;
@@ -128,9 +150,11 @@ function targetOf(p) {
 // query (?window) and fragment are not part of the path.
 function pathFromLink(link, base) {
   const m = SCHEME_RE.exec(link);
-  if (!m) throw new Error(`Not a ${SCHEME}: link: ${link}`);
+  if (!m)
+    throw new Error(`Not a ${SCHEME}: link: ${link}`);
   let rest = m[1].split(/[?#]/)[0];
-  if (rest.startsWith('//')) rest = rest.slice(2);
+  if (rest.startsWith('//'))
+    rest = rest.slice(2);
   let p;
   try { p = decodeURIComponent(rest); } catch { throw new Error(`Badly encoded link: ${link}`); }
   return path.resolve(base, p || '.');
@@ -145,7 +169,8 @@ function linkFor(t) {
 // The target a link names
 function targetOfLink(link, base) {
   const t = targetOf(pathFromLink(link, base));
-  if (VIEW_RE.test(link)) t.view = true;
+  if (VIEW_RE.test(link))
+    t.view = true;
   return t;
 }
 
@@ -170,9 +195,11 @@ function isAsset(rel) {
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 async function serve(url) {
-  if (url.pathname === '/') return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: fs.readFileSync(INDEX) };
+  if (url.pathname === '/')
+    return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: fs.readFileSync(INDEX) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!isAsset(rel)) return null;
+  if (!isAsset(rel))
+    return null;
   return { headers: { 'Content-Type': TYPES[path.extname(rel)] }, body: fs.readFileSync(path.join(HERE, rel)) };
 }
 
@@ -183,7 +210,8 @@ async function serve(url) {
 function writeAppHtml() {
   let html = fs.readFileSync(INDEX, 'utf8');
   const read = rel => {
-    if (!isAsset(rel)) die(`index.html loads ${rel}, which launch does not know about`);
+    if (!isAsset(rel))
+      die(`index.html loads ${rel}, which launch does not know about`);
     return fs.readFileSync(path.join(HERE, rel), 'utf8');
   };
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, rel) =>
@@ -192,7 +220,8 @@ function writeAppHtml() {
     `<script>/* ${rel} */\n${read(rel).replace(/<\/(script)/gi, '<\\/$1')}\n</script>`);
   const shim = '<script src="app-shim.js"></script>';
   const i = html.search(/<script[\s>]/i);
-  if (i === -1) die('index.html has no <script>');
+  if (i === -1)
+    die('index.html has no <script>');
   fs.writeFileSync(path.join(EXT_DIR, 'app.html'), html.slice(0, i) + shim + '\n' + html.slice(i));
 }
 
@@ -215,7 +244,8 @@ function run(cmd, args) {
 }
 
 function installUrlHandler(base) {
-  if (/[\s"'\\$`%]/.test(WRAPPER)) die(`Your home directory's path has characters a .desktop Exec= line cannot hold: ${WRAPPER}`);
+  if (/[\s"'\\$`%]/.test(WRAPPER))
+    die(`Your home directory's path has characters a .desktop Exec= line cannot hold: ${WRAPPER}`);
   fs.mkdirSync(APPS_DIR, { recursive: true });
   fs.mkdirSync(path.dirname(WRAPPER), { recursive: true });
   fs.writeFileSync(WRAPPER, [
@@ -256,16 +286,25 @@ function setMimeappsDefault() {
   for (const line of lines) {
     const head = /^\s*\[(.*)\]\s*$/.exec(line);
     if (head) {
-      if (section === 'Default Applications' && !inserted) { trimEnd(); out.push(entry, ''); inserted = true; }
+      if (section === 'Default Applications' && !inserted) {
+        trimEnd();
+        out.push(entry, '');
+        inserted = true;
+      }
       section = head[1];
-    } else if (section === 'Default Applications' && line.trim().startsWith(`${MIME_KEY}=`)) {
+    }
+    else if (section === 'Default Applications' && line.trim().startsWith(`${MIME_KEY}=`)) {
       continue;   // replaced
     }
     out.push(line);
   }
   if (!inserted) {
     trimEnd();
-    if (section !== 'Default Applications') { if (out.length) out.push(''); out.push('[Default Applications]'); }
+    if (section !== 'Default Applications') {
+      if (out.length)
+        out.push('');
+      out.push('[Default Applications]');
+    }
     out.push(entry, '');
   }
   fs.mkdirSync(path.dirname(MIMEAPPS), { recursive: true });
@@ -282,11 +321,18 @@ function removeMimeappsEntries() {
     try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
     const kept = [];
     for (const line of text.split('\n')) {
-      if (!line.trim().startsWith(`${MIME_KEY}=`)) { kept.push(line); continue; }
+      if (!line.trim().startsWith(`${MIME_KEY}=`)) {
+        kept.push(line);
+        continue;
+      }
       const others = line.trim().slice(MIME_KEY.length + 1).split(';').filter(d => d && d !== DESKTOP);
-      if (others.length) kept.push(`${MIME_KEY}=${others.join(';')};`);
+      if (others.length)
+        kept.push(`${MIME_KEY}=${others.join(';')};`);
     }
-    if (kept.join('\n') !== text) { fs.writeFileSync(f, kept.join('\n')); changed.push(f); }
+    if (kept.join('\n') !== text) {
+      fs.writeFileSync(f, kept.join('\n'));
+      changed.push(f);
+    }
   }
   return changed;
 }
@@ -300,7 +346,8 @@ function uninstallUrlHandler() {
   run('update-desktop-database', [APPS_DIR]);
   for (const f of removed) console.log(`✔  Removed ${f}`);
   for (const f of edited)  console.log(`✔  Removed the ${SCHEME}: entry from ${f}`);
-  if (!removed.length && !edited.length) console.log('Nothing to remove: the link handler was not installed.');
+  if (!removed.length && !edited.length)
+    console.log('Nothing to remove: the link handler was not installed.');
 }
 
 // ── One instance: hand files to the running one ─────────────────────────────
@@ -363,7 +410,8 @@ function installExtension() {
   const written = [];
   for (const dir of HOST_DIRS) {
     // Chromium's only if Chromium has been used; Chrome's always
-    if (dir.includes('chromium') && !fs.existsSync(path.dirname(dir))) continue;
+    if (dir.includes('chromium') && !fs.existsSync(path.dirname(dir)))
+      continue;
     fs.mkdirSync(dir, { recursive: true });
     const f = path.join(dir, `${HOST_NAME}.json`);
     fs.writeFileSync(f, manifest);
@@ -399,15 +447,21 @@ function runNativeHost(defaultBase) {
 
   const host = nativeHost({
     onClose: () => {
-      if (win) win.emit('closed');
-      if (server) { server.close(); try { fs.unlinkSync(TABS_SOCK); } catch {} }
+      if (win)
+        win.emit('closed');
+      if (server) {
+        server.close();
+        try { fs.unlinkSync(TABS_SOCK); } catch {}
+      }
       process.exit(0);
     },
     onMessage: async msg => {
       if (role === null) {
         role = msg.role;
-        if (role === 'listener') return startListener();
-        if (role === 'api') return startApi(msg.query || '');
+        if (role === 'listener')
+          return startListener();
+        if (role === 'api')
+          return startApi(msg.query || '');
         return process.exit(1);
       }
       if (role === 'listener' && typeof msg.window === 'string') {
@@ -418,10 +472,12 @@ function runNativeHost(defaultBase) {
       if (role === 'api' && typeof msg.op === 'string') {
         let error = null, result = null;
         try {
-          if (!Object.hasOwn(api, msg.op)) throw new Error(`Unknown operation: ${msg.op}`);
+          if (!Object.hasOwn(api, msg.op))
+            throw new Error(`Unknown operation: ${msg.op}`);
           result = await api[msg.op](msg.args || {}, win);
         } catch (e) { error = (e && e.message) || String(e); }
-        if (msg.id) host.send({ id: msg.id, error, result: result ?? null });
+        if (msg.id)
+          host.send({ id: msg.id, error, result: result ?? null });
       }
     },
   });
@@ -432,9 +488,17 @@ function runNativeHost(defaultBase) {
       let buf = '';
       c.on('data', d => {
         buf += d;
-        const nl = buf.indexOf('\n'); if (nl === -1) return;
+        const nl = buf.indexOf('\n');
+        if (nl === -1)
+          return;
         let ok = false;
-        try { const { link } = JSON.parse(buf.slice(0, nl)); if (typeof link === 'string') { host.send({ link }); ok = true; } } catch {}
+        try {
+          const { link } = JSON.parse(buf.slice(0, nl));
+          if (typeof link === 'string') {
+            host.send({ link });
+            ok = true;
+          }
+        } catch {}
         c.end(ok ? 'ok\n' : 'error\n');
       });
       c.on('error', () => {});
@@ -453,15 +517,20 @@ function runNativeHost(defaultBase) {
     const q = new URLSearchParams(query);
     let t;
     try {
-      if (q.get('link')) t = targetOfLink(q.get('link'), defaultBase);
-      else if (q.get('file')) t = targetOf(path.resolve(q.get('file')));
-      else t = { dir: q.get('dir') || os.homedir() };
-      if (q.has('view')) t.view = true;
+      if (q.get('link'))
+        t = targetOfLink(q.get('link'), defaultBase);
+      else if (q.get('file'))
+        t = targetOf(path.resolve(q.get('file')));
+      else
+        t = { dir: q.get('dir') || os.homedir() };
+      if (q.has('view'))
+        t.view = true;
     } catch (e) { return host.send({ fatal: e.message }); }
     api = makeApi({
       // Another tab: through the listener, else a separate window
       openOther: async t2 => {
-        if (await handOff(TABS_SOCK, { link: linkFor(t2) })) return { tab: true };
+        if (await handOff(TABS_SOCK, { link: linkFor(t2) }))
+          return { tab: true };
         spawnWindow(t2);
         return { window: true };
       },
@@ -475,23 +544,31 @@ function runNativeHost(defaultBase) {
 // ── Main ─────────────────────────────────────────────────────────────────────
 (async () => {
   const defaultBase = path.dirname(HERE);   // the directory that contains this checkout
-  if (require(path.join(HERE, 'native-messaging.js')).isNativeHostLaunch()) return runNativeHost(defaultBase);
+  if (require(path.join(HERE, 'native-messaging.js')).isNativeHostLaunch())
+    return runNativeHost(defaultBase);
   const opt = parseArgs(process.argv.slice(2));
 
-  if (opt.installExt) return installExtension();
-  if (opt.uninstallExt) return uninstallExtension();
-  if (opt.uninstall) return uninstallUrlHandler();
+  if (opt.installExt)
+    return installExtension();
+  if (opt.uninstallExt)
+    return uninstallExtension();
+  if (opt.uninstall)
+    return uninstallUrlHandler();
   if (opt.install) {
     const base = opt.target === null ? defaultBase : opt.target;
-    if (!fs.statSync(base, { throwIfNoEntry: false })?.isDirectory()) die(`Not a directory: ${base}`);
+    if (!fs.statSync(base, { throwIfNoEntry: false })?.isDirectory())
+      die(`Not a directory: ${base}`);
     return installUrlHandler(fs.realpathSync(base));
   }
 
   let target;
   try {
-    if (opt.url !== null) target = targetOfLink(opt.url, opt.base ?? defaultBase);
-    else target = targetOf(path.resolve(opt.target ?? '.'));
-    if (opt.view) target.view = true;
+    if (opt.url !== null)
+      target = targetOfLink(opt.url, opt.base ?? defaultBase);
+    else
+      target = targetOf(path.resolve(opt.target ?? '.'));
+    if (opt.view)
+      target.view = true;
   } catch (e) {
     // From a link there is no terminal to read this; tell the desktop too
     run('notify-send', [NAME, e.message]);
@@ -521,7 +598,10 @@ function runNativeHost(defaultBase) {
   const openWindow = async t => {
     const win = await app.open('/' + queryFor(t), savedBounds());
     lastWin = win;
-    win.on('closed', () => { if (lastWin === win) lastWin = [...app.windows].pop() || null; });
+    win.on('closed', () => {
+      if (lastWin === win)
+        lastWin = [...app.windows].pop() || null;
+    });
     // Let the Edit menu's Cut/Copy/Paste use the clipboard
     app._cdp.send('Browser.grantPermissions', { origin: ORIGIN, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
     return win;
@@ -542,8 +622,14 @@ function runNativeHost(defaultBase) {
     handlers: {
       ...makeApi({ openOther: openTarget }),
       // The page got focus: it is where the next file opens
-      focused: async (args, win) => { if (win) lastWin = win; },
-      closeWindow: async (args, win) => { if (win) await win.close(); },
+      focused: async (args, win) => {
+        if (win)
+          lastWin = win;
+      },
+      closeWindow: async (args, win) => {
+        if (win)
+          await win.close();
+      },
     },
     serve,
   });
@@ -556,7 +642,8 @@ function runNativeHost(defaultBase) {
     c.on('data', async d => {
       buf += d;
       const nl = buf.indexOf('\n');
-      if (nl === -1) return;
+      if (nl === -1)
+        return;
       let ok = false;
       try {
         const { open } = JSON.parse(buf.slice(0, nl));
@@ -575,15 +662,18 @@ function runNativeHost(defaultBase) {
   try {
     await listen();
   } catch (e) {
-    if (e.code !== 'EADDRINUSE') die(e.message);
-    if (await handOff(SOCK, { open: target })) return;   // lost a race to another launch
+    if (e.code !== 'EADDRINUSE')
+      die(e.message);
+    if (await handOff(SOCK, { open: target }))
+      return;   // lost a race to another launch
     try { fs.unlinkSync(SOCK); } catch {}
     try { await listen(); } catch (e2) { die(`Cannot listen on ${SOCK}: ${e2.message}`); }
   }
 
   let stopping = false;
   const stop = async () => {
-    if (stopping) return;
+    if (stopping)
+      return;
     stopping = true;
     server.close();
     try { fs.unlinkSync(SOCK); } catch {}
