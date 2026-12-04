@@ -88,7 +88,7 @@ paths start with `///`.
 | Link | Needs | Opens |
 |---|---|---|
 | `text-editor:dpp/…/2.1/problem.py` | `./launch --install-url-handler` | a tab in your Chrome if the extension is installed, else a window |
-| `web+tedit:dpp/…/2.1/problem.py` | the extension, and its setup page's button | a tab in your Chrome |
+| `web+tedit:dpp/…/2.1/problem.py` | `./launch --install-extension`, then in Chrome: `chrome://extensions` → Developer mode → **Load unpacked** → `extension/`. On pages other than `localhost`, `127.0.0.1` and `file://`, also the **Handle web+tedit: links** button on `chrome-extension://afepchiogkihkoienagaiecbjpablnmm/setup.html` (it opens by itself when the extension is first loaded) | a tab in your Chrome |
 
 Add `?window` for a separate window, or `?view` to open read-only, for example `text-editor:dpp/…/2.1/problem.py?view`.
 A link to a folder (`text-editor:dpp/…/2.4/`) opens an untitled file that saves there. In a page, use
