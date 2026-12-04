@@ -37,8 +37,16 @@
       const p = pending.get(m.id); pending.delete(m.id);
       m.error == null ? p.resolve(m.result) : p.reject(new Error(m.error));
     }
-    else if (typeof m.event === 'string')
-      for (const fn of listeners.get(m.event) || []) { try { fn(m.data); } catch (err) { console.error(err); } }
+    else if (typeof m.event === 'string') {
+      for (const fn of listeners.get(m.event) || []) {
+        try {
+          fn(m.data);
+        }
+        catch (err) {
+          console.error(err);
+        }
+      }
+    }
   });
 
   // Tab title follows the app's <title>

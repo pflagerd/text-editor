@@ -29,7 +29,13 @@ function mtimeOf(p) {
 }
 
 function writable(p) {
-  try { fs.accessSync(p, fs.constants.W_OK); return true; } catch { return false; }
+  try {
+    fs.accessSync(p, fs.constants.W_OK);
+    return true;
+  }
+  catch {
+    return false;
+  }
 }
 
 // opts.openOther({ file } | { dir }) opens another editor window or tab
@@ -58,8 +64,13 @@ function makeApi({ openOther } = {}) {
         buf = buf.subarray(3);
       }
       let text, utf8 = true;
-      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-      catch { text = buf.toString('latin1'); utf8 = false; }
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      }
+      catch {
+        text = buf.toString('latin1');
+        utf8 = false;
+      }
       return {
         path: p, text, bom, utf8,
         mtimeMs: st.mtimeMs,
@@ -135,13 +146,21 @@ function makeApi({ openOther } = {}) {
     },
 
     async settingsGet() {
-      try { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch { return {}; }
+      try {
+        return JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
+      }
+      catch {
+        return {};
+      }
     },
 
     // Merge the given keys into the settings file
     async settingsSet(values) {
       let cur = {};
-      try { cur = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch {}
+      try {
+        cur = JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
+      }
+      catch {}
       Object.assign(cur, values || {});
       fs.mkdirSync(CONFIG_DIR, { recursive: true });
       fs.writeFileSync(SETTINGS, JSON.stringify(cur, null, 2) + '\n');

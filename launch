@@ -156,7 +156,12 @@ function pathFromLink(link, base) {
   if (rest.startsWith('//'))
     rest = rest.slice(2);
   let p;
-  try { p = decodeURIComponent(rest); } catch { throw new Error(`Badly encoded link: ${link}`); }
+  try {
+    p = decodeURIComponent(rest);
+  }
+  catch {
+    throw new Error(`Badly encoded link: ${link}`);
+  }
   return path.resolve(base, p || '.');
 }
 
@@ -184,7 +189,10 @@ function savedBounds() {
   try {
     const w = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')).window || {};
     return { width: w.w, height: w.h, left: w.x, top: w.y };
-  } catch { return { width: 1000, height: 800 }; }
+  }
+  catch {
+    return { width: 1000, height: 800 };
+  }
 }
 
 // ── The page, and the files it loads ─────────────────────────────────────────
@@ -279,7 +287,10 @@ function installUrlHandler(base) {
 function setMimeappsDefault() {
   const entry = `${MIME_KEY}=${DESKTOP}`;
   let lines = [];
-  try { lines = fs.readFileSync(MIMEAPPS, 'utf8').split('\n'); } catch {}
+  try {
+    lines = fs.readFileSync(MIMEAPPS, 'utf8').split('\n');
+  }
+  catch {}
   let section = null, inserted = false;
   const out = [];
   const trimEnd = () => { while (out.length && out[out.length - 1].trim() === '') out.pop(); };
@@ -318,7 +329,12 @@ function removeMimeappsEntries() {
   const changed = [];
   for (const f of [MIMEAPPS, path.join(APPS_DIR, 'mimeapps.list')]) {
     let text;
-    try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    try {
+      text = fs.readFileSync(f, 'utf8');
+    }
+    catch {
+      continue;
+    }
     const kept = [];
     for (const line of text.split('\n')) {
       if (!line.trim().startsWith(`${MIME_KEY}=`)) {
@@ -340,7 +356,11 @@ function removeMimeappsEntries() {
 function uninstallUrlHandler() {
   const removed = [];
   for (const f of [path.join(APPS_DIR, DESKTOP), WRAPPER]) {
-    try { fs.rmSync(f); removed.push(f); } catch {}
+    try {
+      fs.rmSync(f);
+      removed.push(f);
+    }
+    catch {}
   }
   const edited = removeMimeappsEntries();
   run('update-desktop-database', [APPS_DIR]);
@@ -433,9 +453,16 @@ function installExtension() {
 function uninstallExtension() {
   for (const dir of HOST_DIRS) {
     const f = path.join(dir, `${HOST_NAME}.json`);
-    try { fs.rmSync(f); console.log(`✔  Removed ${f}`); } catch {}
+    try {
+      fs.rmSync(f);
+      console.log(`✔  Removed ${f}`);
+    }
+    catch {}
   }
-  try { fs.rmSync(path.join(EXT_DIR, 'app.html')); } catch {}
+  try {
+    fs.rmSync(path.join(EXT_DIR, 'app.html'));
+  }
+  catch {}
   console.log(`Now remove "${NAME}" in chrome://extensions.`);
 }
 
@@ -451,7 +478,10 @@ function runNativeHost(defaultBase) {
         win.emit('closed');
       if (server) {
         server.close();
-        try { fs.unlinkSync(TABS_SOCK); } catch {}
+        try {
+          fs.unlinkSync(TABS_SOCK);
+        }
+        catch {}
       }
       process.exit(0);
     },
@@ -466,7 +496,12 @@ function runNativeHost(defaultBase) {
       }
       if (role === 'listener' && typeof msg.window === 'string') {
         // A link with ?window: a separate window, as from the desktop
-        try { spawnWindow(targetOfLink(msg.window, defaultBase)); } catch (e) { console.error(e.message); }
+        try {
+          spawnWindow(targetOfLink(msg.window, defaultBase));
+        }
+        catch (e) {
+          console.error(e.message);
+        }
         return;
       }
       if (role === 'api' && typeof msg.op === 'string') {
@@ -475,7 +510,10 @@ function runNativeHost(defaultBase) {
           if (!Object.hasOwn(api, msg.op))
             throw new Error(`Unknown operation: ${msg.op}`);
           result = await api[msg.op](msg.args || {}, win);
-        } catch (e) { error = (e && e.message) || String(e); }
+        }
+        catch (e) {
+          error = (e && e.message) || String(e);
+        }
         if (msg.id)
           host.send({ id: msg.id, error, result: result ?? null });
       }
@@ -498,7 +536,8 @@ function runNativeHost(defaultBase) {
             host.send({ link });
             ok = true;
           }
-        } catch {}
+        }
+        catch {}
         c.end(ok ? 'ok\n' : 'error\n');
       });
       c.on('error', () => {});
@@ -508,7 +547,13 @@ function runNativeHost(defaultBase) {
       server.listen(TABS_SOCK, () => { server.off('error', reject); resolve(); });
     });
     // A newer listener (another Chrome profile, or a restart) takes over
-    listen().catch(() => { try { fs.unlinkSync(TABS_SOCK); } catch {} return listen(); })
+    listen().catch(() => {
+      try {
+        fs.unlinkSync(TABS_SOCK);
+      }
+      catch {}
+      return listen();
+    })
       .catch(e => { console.error(`listener: ${e.message}`); process.exit(1); });
   }
 
@@ -525,7 +570,10 @@ function runNativeHost(defaultBase) {
         t = { dir: q.get('dir') || os.homedir() };
       if (q.has('view'))
         t.view = true;
-    } catch (e) { return host.send({ fatal: e.message }); }
+    }
+    catch (e) {
+      return host.send({ fatal: e.message });
+    }
     api = makeApi({
       // Another tab: through the listener, else a separate window
       openOther: async t2 => {
@@ -569,7 +617,8 @@ function runNativeHost(defaultBase) {
       target = targetOf(path.resolve(opt.target ?? '.'));
     if (opt.view)
       target.view = true;
-  } catch (e) {
+  }
+  catch (e) {
     // From a link there is no terminal to read this; tell the desktop too
     run('notify-send', [NAME, e.message]);
     die(e.message);
@@ -650,7 +699,10 @@ function runNativeHost(defaultBase) {
         console.log(`  open : ${open.file || open.dir}`);
         await openTarget({ file: open.file, dir: open.dir, view: !!open.view });
         ok = true;
-      } catch (e) { console.error(`  open failed: ${e.message}`); }
+      }
+      catch (e) {
+        console.error(`  open failed: ${e.message}`);
+      }
       c.end(ok ? 'ok\n' : 'error\n');
     });
     c.on('error', () => {});
@@ -661,13 +713,22 @@ function runNativeHost(defaultBase) {
   });
   try {
     await listen();
-  } catch (e) {
+  }
+  catch (e) {
     if (e.code !== 'EADDRINUSE')
       die(e.message);
     if (await handOff(SOCK, { open: target }))
       return;   // lost a race to another launch
-    try { fs.unlinkSync(SOCK); } catch {}
-    try { await listen(); } catch (e2) { die(`Cannot listen on ${SOCK}: ${e2.message}`); }
+    try {
+      fs.unlinkSync(SOCK);
+    }
+    catch {}
+    try {
+      await listen();
+    }
+    catch (e2) {
+      die(`Cannot listen on ${SOCK}: ${e2.message}`);
+    }
   }
 
   let stopping = false;
@@ -676,7 +737,10 @@ function runNativeHost(defaultBase) {
       return;
     stopping = true;
     server.close();
-    try { fs.unlinkSync(SOCK); } catch {}
+    try {
+      fs.unlinkSync(SOCK);
+    }
+    catch {}
     await app.close();
     process.exit(0);
   };

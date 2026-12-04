@@ -619,7 +619,11 @@ async function fileDialog({ mode, dir, name = '' }) {
       render();
       list.scrollTop = 0;
       return r;
-    } catch (e) { err.textContent = e.message; dirInput.value = curDir || d; }
+    }
+    catch (e) {
+      err.textContent = e.message;
+      dirInput.value = curDir || d;
+    }
   }
   function render() {
     list.textContent = '';
@@ -683,7 +687,10 @@ async function fileDialog({ mode, dir, name = '' }) {
       closeNew();
       await go(normalize(join(curDir, n)));
       (mode === 'save' ? nameInput : list).focus();
-    } catch (e) { err.textContent = e.message; }
+    }
+    catch (e) {
+      err.textContent = e.message;
+    }
   };
   q('.fd-create').onclick = create;
   q('.fd-nocreate').onclick = closeNew;
@@ -731,7 +738,13 @@ async function fileDialog({ mode, dir, name = '' }) {
     }
     const p = normalize(join(curDir, n));
     let st;
-    try { st = await chromeApp.call('stat', { path: p }); } catch (e) { err.textContent = e.message; return false; }
+    try {
+      st = await chromeApp.call('stat', { path: p });
+    }
+    catch (e) {
+      err.textContent = e.message;
+      return false;
+    }
     if (st.exists && st.isDir) {
       nameInput.value = '';
       await go(p);
@@ -784,7 +797,10 @@ function setUrl() {
     return;
   const enc = p => encodeURIComponent(p).replace(/%2F/g, '/');
   const q = cur.path ? `?file=${enc(cur.path)}` : `?dir=${enc(cur.dir)}`;
-  try { history.replaceState(null, '', q + (cur.viewOnly ? '&view' : '')); } catch {}
+  try {
+    history.replaceState(null, '', q + (cur.viewOnly ? '&view' : ''));
+  }
+  catch {}
 }
 
 function setText(d, text) {
@@ -824,8 +840,13 @@ function openChromeTab(t) {
 // Read path into a doc (new, or d to reload). Resolves with the doc, or null.
 async function readInto(p, d) {
   let r;
-  try { r = await chromeApp.call('read', { path: p }); }
-  catch (e) { await alertBox('Cannot open', e.message); return null; }
+  try {
+    r = await chromeApp.call('read', { path: p });
+  }
+  catch (e) {
+    await alertBox('Cannot open', e.message);
+    return null;
+  }
   d.pendingNotice = null;
   if (r.missing) {
     Object.assign(d, { path: r.path, dir: dirname(r.path), mtimeMs: null, bom: false, utf8: true, readOnly: false, externalWarned: null });
@@ -891,7 +912,8 @@ async function writeTo(d, p, expectMtimeMs, force) {
     rememberRecent(p);
     refreshDirty();
     return true;
-  } catch (e) {
+  }
+  catch (e) {
     const msg = e.message;
     if (/^(CHANGED|EXISTS): /.test(msg)) {
       if (d !== cur)
@@ -968,7 +990,12 @@ async function checkDisk(d = cur) {
   if (!d || !d.path || modalOpen)
     return;
   let st;
-  try { st = await chromeApp.call('stat', { path: d.path }); } catch { return; }
+  try {
+    st = await chromeApp.call('stat', { path: d.path });
+  }
+  catch {
+    return;
+  }
   if (d.mtimeMs === null)
     return;                 // not on disk yet: nothing to compare
   if (!st.exists) {
@@ -1022,8 +1049,12 @@ async function detachTab() {
     if (!ok || !(await save(d)))
       return;
   }
-  try { await chromeApp.call('open', { file: d.path, view: d.viewOnly, newWindow: true }); }
-  catch (e) { return alertBox('Cannot detach', e.message); }
+  try {
+    await chromeApp.call('open', { file: d.path, view: d.viewOnly, newWindow: true });
+  }
+  catch (e) {
+    return alertBox('Cannot detach', e.message);
+  }
   await closeDoc(d, { quitting: true });
   if (!docs.length)
     closeWindow();
@@ -1056,8 +1087,13 @@ function buildQuery(text, input) {
   let src = opt.regex ? text : text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (opt.word)
     src = `\\b(?:${src})\\b`;
-  try { return new RegExp(src, 'g' + (opt.case ? '' : 'i') + 'u'); }
-  catch { input.classList.add('bad'); return null; }
+  try {
+    return new RegExp(src, 'g' + (opt.case ? '' : 'i') + 'u');
+  }
+  catch {
+    input.classList.add('bad');
+    return null;
+  }
 }
 
 function setOverlay(q) {
@@ -1406,19 +1442,29 @@ async function clipboardCut() {
     if (editable())
       cm.replaceSelection('');
   }
-  catch { alertBox('Cut', 'This browser did not allow access to the clipboard here. Ctrl+X works.'); }
+  catch {
+    alertBox('Cut', 'This browser did not allow access to the clipboard here. Ctrl+X works.');
+  }
 }
 async function clipboardCopy() {
   if (!cm.somethingSelected())
     return;
-  try { await navigator.clipboard.writeText(cm.getSelection()); }
-  catch { alertBox('Copy', 'This browser did not allow access to the clipboard here. Ctrl+C works.'); }
+  try {
+    await navigator.clipboard.writeText(cm.getSelection());
+  }
+  catch {
+    alertBox('Copy', 'This browser did not allow access to the clipboard here. Ctrl+C works.');
+  }
 }
 async function clipboardPaste() {
   if (!editable())
     return;
-  try { cm.replaceSelection(await navigator.clipboard.readText()); }
-  catch { alertBox('Paste', 'This browser did not allow reading the clipboard here. Ctrl+V works.'); }
+  try {
+    cm.replaceSelection(await navigator.clipboard.readText());
+  }
+  catch {
+    alertBox('Paste', 'This browser did not allow reading the clipboard here. Ctrl+V works.');
+  }
 }
 function pasteDate() {
   if (!editable())
@@ -1975,8 +2021,12 @@ buildToolbar();
     for (const k of PREF_KEYS)
       if (s[k] !== undefined)
         P[k] = s[k];
-  } catch {}
-  try { HOME = (await chromeApp.call('list', { dir: '/' })).home; } catch {}
+  }
+  catch {}
+  try {
+    HOME = (await chromeApp.call('list', { dir: '/' })).home;
+  }
+  catch {}
   applyPrefs();
   const q = new URLSearchParams(location.search);
   if (q.get('file')) {

@@ -133,7 +133,7 @@ extension, add its origin to `FRAME_ANCESTORS` in `extension/tab.js` and its ID 
 | `launch` | the launcher, link handler and native messaging host |
 | `api.js` | the file operations the page calls (read, write, list, mkdir, …) |
 | `index.html`, `app.js`, `style.css` | the editor page |
-| `chrome-app.js`, `cdp.js`, `native-messaging.js` | copies from dolphin-lite-web at commit `bbc0a4a`; `chrome-app.js` adds the `appWindows` option |
+| `chrome-app.js`, `cdp.js`, `native-messaging.js` | copies from dolphin-lite-web at commit `bbc0a4a`, with if/else reformatted to JAVASCRIPT.md; `chrome-app.js` adds the `appWindows` option |
 | `extension/` | the Chrome extension for tab mode |
 | `vendor/codemirror/` | [CodeMirror 5.65.21](https://github.com/codemirror/codemirror5) (MIT): the editing component, a subset of its modes and add-ons, unmodified |
 | `test/check-window.js` | an end-to-end check of the editor in window mode |

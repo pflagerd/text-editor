@@ -74,10 +74,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     };
     const until = async (expr, ms = 5000) => {
       const end = Date.now() + ms;
-      while (Date.now() < end) { try {
-        if (await ev(expr))
-          return true;
-      } catch {} await sleep(50); }
+      while (Date.now() < end) {
+        try {
+          if (await ev(expr))
+            return true;
+        }
+        catch {}
+        await sleep(50);
+      }
       return false;
     };
     const CODES = { Enter: 13, Escape: 27, F1: 112, F3: 114, Tab: 9, Left: 37, Up: 38, Right: 39, Down: 40, '=': 187, '-': 189 };
