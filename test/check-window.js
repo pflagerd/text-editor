@@ -229,12 +229,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('… Discard closes the tab, unsaved', await p.until('docs.length === 2') && fs.readFileSync(path.join(work, 'other.txt'), 'utf8') === 'other\n');
   await p.key('t', { ctrl: true });
   check('Ctrl+T detaches the tab into a window of its own', await p.until('docs.length === 1') && opened.at(-1)?.newWindow === true, JSON.stringify(opened));
+  const opens = opened.length;
+  await p.key('t', { ctrl: true });
+  await sleep(300);
+  check('Ctrl+T does nothing when only one tab is left', await p.ev('docs.length') === 1 && opened.length === opens);
   await p.key('p', { ctrl: true, alt: true });
   check('Ctrl+Alt+P shows the side pane, listing the tabs', await p.until('!$("sidepane").hidden && $("sidelist").children.length === 1'));
   await p.key('p', { ctrl: true, alt: true });
 
   // 8. Menus
   await p.click('#menubar .mb:nth-child(1)');
+  check('Detach Tab is greyed out with one tab', await p.ev('[...document.querySelectorAll("#menu-popup .mi")].find(m => m.querySelector(".lb").textContent === "Detach Tab").classList.contains("disabled")'));
   const fileMenu = await p.ev('[...document.querySelectorAll("#menu-popup .mi")].map(m => m.querySelector(".lb").textContent + (m.querySelector(".ky") ? "=" + m.querySelector(".ky").textContent : "")).join("; ")');
   check('File menu items and shortcuts follow FeatherPad', fileMenu.startsWith('New=Ctrl+N; Open=Ctrl+O; Recently Modified; Save/Restore Session=Ctrl+M; Side-Pane=Ctrl+Alt+P; Detach Tab=Ctrl+T') &&
     fileMenu.includes('Save As=Ctrl+Shift+S') && fileMenu.endsWith('Close=Ctrl+Shift+Q; Quit=Ctrl+Q'), fileMenu);

@@ -1036,9 +1036,13 @@ function rememberRecent(p) {
   savePrefs(['recent']);
 }
 
+// Moving the only tab to a new window would just swap windows, so Detach Tab
+// needs at least two
+const canDetach = () => docs.length > 1;
+
 async function detachTab() {
   const d = cur;
-  if (!d)
+  if (!d || !canDetach())
     return;
   if (!d.path || isDirty(d)) {
     const ok = await modal({
@@ -1587,7 +1591,7 @@ const COMMANDS = {
   open:       C('&Open', 'Ctrl+O', openFile),
   session:    C('Sa&ve/Restore Session', 'Ctrl+M', sessions),
   sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane, tabs: true }),
-  detach:     C('&Detach Tab', 'Ctrl+T', detachTab, { tabs: true }),
+  detach:     C('&Detach Tab', 'Ctrl+T', detachTab, { tabs: true, enabled: canDetach }),
   lastActive: C('Last Active Tab', 'F1', () => {
     if (lastActive && docs.includes(lastActive))
       activate(lastActive);
@@ -1986,7 +1990,8 @@ window.addEventListener('keydown', e => {
     return;   // CodeMirror and text boxes do these themselves
   e.preventDefault();
   e.stopPropagation();
-  c.run();
+  if (!c.enabled || c.enabled())
+    c.run();
 }, true);
 window.addEventListener('keyup', e => {
   if (e.key === 'Alt')
