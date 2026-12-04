@@ -9,8 +9,20 @@
 // operations are in api.js (and "focused"/"closeWindow" in launch).
 
 const MODE = (window.chromeApp && chromeApp.mode) || 'window';
+// Windows opened by launch hold several files as tabs. In a Chrome tab (the
+// extension) a tab holds one file, and New, Open and links open more Chrome
+// tabs (CLAUDE.md).
+const TABS = MODE === 'window';
+document.documentElement.dataset.mode = MODE;
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls)
+    e.className = cls;
+  if (text != null)
+    e.textContent = text;
+  return e;
+};
 
 // ── Paths (POSIX; the page has no node path module) ─────────────────────────
 const basename = p => p.replace(/\/+$/, '').split('/').pop() || '/';
@@ -19,8 +31,12 @@ const join     = (d, n) => n.startsWith('/') ? n : (d.endsWith('/') ? d + n : d 
 function normalize(p) {
   const out = [];
   for (const part of p.split('/')) {
-    if (!part || part === '.') continue;
-    if (part === '..') out.pop(); else out.push(part);
+    if (!part || part === '.')
+      continue;
+    if (part === '..')
+      out.pop();
+    else
+      out.push(part);
   }
   return '/' + out.join('/');
 }
@@ -80,15 +96,20 @@ function languageFor(name, firstLine) {
     c: 'C', h: 'C', cc: 'C++', cpp: 'C++', cxx: 'C++', hpp: 'C++', hh: 'C++', java: 'Java',
     cs: 'C#', kt: 'Kotlin', kts: 'Kotlin', yml: 'YAML', yaml: 'YAML',
   };
-  if (ext && byExt[ext.toLowerCase()]) return byExt[ext.toLowerCase()];
+  if (ext && byExt[ext.toLowerCase()])
+    return byExt[ext.toLowerCase()];
   const base = name.toLowerCase();
-  if (['runme', 'setmeup', '.bashrc', '.profile', '.bash_profile', '.bash_aliases'].includes(base)) return 'Shell';
+  if (['runme', 'setmeup', '.bashrc', '.profile', '.bash_profile', '.bash_aliases'].includes(base))
+    return 'Shell';
   const m = /^#!\s*(?:\S*\/)?(?:env\s+(?:-\S+\s+)*)?(\S+)/.exec(firstLine || '');
   if (m) {
     const interp = m[1];
-    if (/^python/.test(interp)) return 'Python';
-    if (/^(ba|da|z|k)?sh$/.test(interp)) return 'Shell';
-    if (/^(node|nodejs|deno|bun)$/.test(interp)) return 'JavaScript';
+    if (/^python/.test(interp))
+      return 'Python';
+    if (/^(ba|da|z|k)?sh$/.test(interp))
+      return 'Shell';
+    if (/^(node|nodejs|deno|bun)$/.test(interp))
+      return 'JavaScript';
   }
   return 'Plain text';
 }
@@ -148,8 +169,10 @@ const cm = CodeMirror($('editor'), {
   autofocus: true,
   extraKeys: {
     'Tab': c => {
-      if (c.somethingSelected()) return c.indentSelection('add');
-      if (c.getOption('indentWithTabs')) return c.replaceSelection('\t');
+      if (c.somethingSelected())
+        return c.indentSelection('add');
+      if (c.getOption('indentWithTabs'))
+        return c.replaceSelection('\t');
       const unit = c.getOption('indentUnit');
       c.replaceSelection(' '.repeat(unit - (c.getCursor().ch % unit)));
     },
@@ -176,47 +199,69 @@ function detectIndent(text) {
   let tabs = 0, spaces = 0;
   const widths = {};
   for (const l of lines) {
-    if (l.startsWith('\t')) tabs++;
+    if (l.startsWith('\t'))
+      tabs++;
     else {
       const m = /^( +)\S/.exec(l);
-      if (m) { spaces++; const n = m[1].length; if (n >= 2) widths[n] = (widths[n] || 0) + 1; }
+      if (m) {
+        spaces++;
+        const n = m[1].length;
+        if (n >= 2)
+          widths[n] = (widths[n] || 0) + 1;
+      }
     }
   }
-  if (tabs > spaces) return { tabs: true, unit: 4 };
+  if (tabs > spaces)
+    return { tabs: true, unit: 4 };
   let unit = 4;
   const counts = Object.keys(widths).map(Number);
   if (counts.length) {
     const smallest = Math.min(...counts);
-    if ([2, 3, 4, 8].includes(smallest)) unit = smallest;
+    if ([2, 3, 4, 8].includes(smallest))
+      unit = smallest;
   }
   return { tabs: false, unit };
 }
 
 function modeOf(d) {
-  if (!P.syntax) return null;
+  if (!P.syntax)
+    return null;
   return (LANGUAGES.find(l => l[0] === d.language) || LANGUAGES[0])[1];
 }
 function setLanguage(d, label) {
   d.language = (LANGUAGES.find(l => l[0] === label) || LANGUAGES[0])[0];
-  if (d === cur) cm.setOption('mode', modeOf(d)); else d.cmDoc.modeOption = modeOf(d);
-  if (d === cur) updateStatus();
+  if (d === cur)
+    cm.setOption('mode', modeOf(d));
+  else
+    d.cmDoc.modeOption = modeOf(d);
+  if (d === cur)
+    updateStatus();
 }
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 function activate(d) {
-  if (!d) return;
-  if (cur && cur !== d) { cur.scroll = cm.getScrollInfo(); lastActive = cur; }
+  if (!d)
+    return;
+  if (cur && cur !== d) {
+    cur.scroll = cm.getScrollInfo();
+    lastActive = cur;
+  }
   cur = d;
-  if (cm.getDoc() !== d.cmDoc) cm.swapDoc(d.cmDoc);
+  if (cm.getDoc() !== d.cmDoc)
+    cm.swapDoc(d.cmDoc);
   cm.setOption('mode', modeOf(d));
   applyIndent(d.indent);
   cm.setOption('readOnly', d.readOnly || d.viewOnly);
-  if (d.scroll) cm.scrollTo(d.scroll.left, d.scroll.top);
+  if (d.scroll)
+    cm.scrollTo(d.scroll.left, d.scroll.top);
   clearNotice();
-  if (d.pendingNotice) notice(...d.pendingNotice);
+  if (d.pendingNotice)
+    notice(...d.pendingNotice);
   renderTabs(); updateTitle(); updateStatus(); updateToolbar(); setUrl();
-  if (searchQuery) refreshSearch(false);
-  if (!$('jumpbar').hidden) updateJumpMax();
+  if (searchQuery)
+    refreshSearch(false);
+  if (!$('jumpbar').hidden)
+    updateJumpMax();
   cm.focus();
   checkDisk(d);
 }
@@ -224,7 +269,10 @@ function activate(d) {
 function addDoc(d) {
   // Replace an untitled, empty, unchanged tab (as FeatherPad does)
   const i = cur && isBlank(cur) && d.path ? docs.indexOf(cur) : -1;
-  if (i >= 0) { docs.splice(i, 1, d); } else docs.splice(cur ? docs.indexOf(cur) + 1 : docs.length, 0, d);
+  if (i >= 0)
+    docs.splice(i, 1, d);
+  else
+    docs.splice(cur ? docs.indexOf(cur) + 1 : docs.length, 0, d);
   activate(d);
   return d;
 }
@@ -243,18 +291,33 @@ function renderTabs() {
     x.addEventListener('mousedown', e => e.stopPropagation());
     x.onclick = e => { e.stopPropagation(); closeDoc(d); };
     t.append(x);
-    t.addEventListener('mousedown', e => { if (e.button === 0) { e.preventDefault(); activate(d); } });
-    t.addEventListener('auxclick', e => { if (e.button === 1) { e.preventDefault(); closeDoc(d); } });
+    t.addEventListener('mousedown', e => {
+      if (e.button === 0) {
+        e.preventDefault();
+        activate(d);
+      }
+    });
+    t.addEventListener('auxclick', e => {
+      if (e.button === 1) {
+        e.preventDefault();
+        closeDoc(d);
+      }
+    });
     bar.append(t);
-    if (d === cur) requestAnimationFrame(() => t.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    if (d === cur)
+      requestAnimationFrame(() => t.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   renderSidePane();
 }
-$('tabbar').addEventListener('dblclick', e => { if (e.target === $('tabbar')) newTab(); });
+$('tabbar').addEventListener('dblclick', e => {
+  if (e.target === $('tabbar'))
+    newTab();
+});
 
 function renderSidePane() {
-  $('sidepane').hidden = !P.sidePane;
-  if (!P.sidePane) return;
+  $('sidepane').hidden = !P.sidePane || !TABS;
+  if ($('sidepane').hidden)
+    return;
   const ul = $('sidelist');
   ul.textContent = '';
   for (const d of docs) {
@@ -267,46 +330,63 @@ function renderSidePane() {
 
 function updateTitle() {
   document.title = cur ? docLabel(cur) : 'text-editor';
-  if (MODE === 'tab') parent.postMessage({ dirty: docs.some(isDirty) }, '*');   // tab.js asks before closing
+  if (MODE === 'tab')
+    parent.postMessage({ dirty: docs.some(isDirty) }, '*');   // tab.js asks before closing
 }
 
 function refreshDirty() {
   // Labels only (cheaper than re-rendering the tabs)
   const tabs = $('tabbar').children;
-  docs.forEach((d, i) => { const l = tabs[i] && tabs[i].querySelector('.tl'); if (l && l.textContent !== docLabel(d)) l.textContent = docLabel(d); });
-  if (P.sidePane) renderSidePane();
+  docs.forEach((d, i) => {
+    const l = tabs[i] && tabs[i].querySelector('.tl');
+    if (l && l.textContent !== docLabel(d))
+      l.textContent = docLabel(d);
+  });
+  if (P.sidePane)
+    renderSidePane();
   updateTitle(); updateToolbar();
 }
 
 async function closeDoc(d, { quitting = false } = {}) {
   if (isDirty(d)) {
-    if (d !== cur) activate(d);
-    if (!(await confirmDiscard(d, 'closing it'))) return false;
+    if (d !== cur)
+      activate(d);
+    if (!(await confirmDiscard(d, 'closing it')))
+      return false;
   }
   const i = docs.indexOf(d);
   docs.splice(i, 1);
-  if (lastActive === d) lastActive = null;
+  if (lastActive === d)
+    lastActive = null;
   if (!docs.length) {
-    if (quitting) return true;
+    if (quitting)
+      return true;
     // The last tab closed: FeatherPad closes its window
     cur = null;
     closeWindow();
     return true;
   }
-  if (cur === d) { cur = null; activate(lastActive && docs.includes(lastActive) ? lastActive : docs[Math.min(i, docs.length - 1)]); }
-  else renderTabs();
+  if (cur === d) {
+    cur = null;
+    activate(lastActive && docs.includes(lastActive) ? lastActive : docs[Math.min(i, docs.length - 1)]);
+  }
+  else
+    renderTabs();
   return true;
 }
 
 function closeWindow() {
-  if (MODE === 'tab') parent.postMessage({ close: true }, '*');
-  else chromeApp.call('closeWindow').catch(() => window.close());
+  if (MODE === 'tab')
+    parent.postMessage({ close: true }, '*');
+  else
+    chromeApp.call('closeWindow').catch(() => window.close());
 }
 
 // ── Status bar and tool bar state ───────────────────────────────────────────
 let wordsTimer = null;
 function updateStatus() {
-  if (!cur) return;
+  if (!cur)
+    return;
   const d = cur;
   $('st-enc').textContent = !d.utf8 ? 'ISO-8859-1' : d.bom ? 'UTF-8 (BOM)' : 'UTF-8';
   $('st-eol').textContent = d.eol === '\r\n' ? 'CRLF' : 'LF';
@@ -329,15 +409,21 @@ function countWords() {
 }
 
 function updateToolbar() {
-  if (!cur) return;
+  if (!cur)
+    return;
   const h = cm.historySize();
-  const set = (cmd, on) => { const b = document.querySelector(`#toolbar [data-cmd="${cmd}"]`); if (b) b.disabled = !on; };
+  const set = (cmd, on) => {
+    const b = document.querySelector(`#toolbar [data-cmd="${cmd}"]`);
+    if (b)
+      b.disabled = !on;
+  };
   set('save', isDirty(cur) || !cur.path || cur.mtimeMs === null);
   set('undo', h.undo > 0);
   set('redo', h.redo > 0);
   set('reload', !!cur.path);
   const editBtn = document.querySelector('#toolbar [data-cmd="edit"]');
-  if (editBtn) editBtn.hidden = !cur.viewOnly;
+  if (editBtn)
+    editBtn.hidden = !cur.viewOnly;
 }
 
 cm.on('cursorActivity', updateCursorStatus);
@@ -345,7 +431,8 @@ cm.on('changes', () => {
   refreshDirty();
   clearTimeout(wordsTimer); wordsTimer = setTimeout(countWords, 300);
   $('st-lines').textContent = cm.lineCount();
-  if (searchQuery) countMatches();
+  if (searchQuery)
+    countMatches();
 });
 
 // ── Notices (a bar above the editor) ─────────────────────────────────────────
@@ -355,12 +442,18 @@ function notice(text, buttons = [], kind = 'warn') {
   box.textContent = '';
   for (const [label, fn] of [...buttons, ['Dismiss', () => {}]]) {
     const b = el('button', '', label);
-    b.onclick = () => { $('notice').hidden = true; if (cur) cur.pendingNotice = null; fn(); };
+    b.onclick = () => {
+      $('notice').hidden = true;
+      if (cur)
+        cur.pendingNotice = null;
+      fn();
+    };
     box.appendChild(b);
   }
   $('notice').classList.toggle('error', kind === 'error');
   $('notice').hidden = false;
-  if (cur) cur.pendingNotice = [text, buttons, kind];
+  if (cur)
+    cur.pendingNotice = [text, buttons, kind];
 }
 const clearNotice = () => { $('notice').hidden = true; };
 
@@ -377,12 +470,15 @@ function modal({ title, body, buttons, cls = '', onOpen, onKey }) {
     $('modal-title').textContent = title;
     const mb = $('modal-body');
     mb.textContent = '';
-    if (typeof body === 'string') mb.appendChild(el('p', '', body));
-    else if (body) mb.appendChild(body);
+    if (typeof body === 'string')
+      mb.appendChild(el('p', '', body));
+    else if (body)
+      mb.appendChild(body);
     const bb = $('modal-buttons');
     bb.textContent = '';
     const done = v => {
-      if (!modalOpen) return;
+      if (!modalOpen)
+        return;
       modalOpen = false;
       $('modal-back').hidden = true;
       document.removeEventListener('keydown', key, true);
@@ -392,23 +488,34 @@ function modal({ title, body, buttons, cls = '', onOpen, onKey }) {
     let primary = null;
     for (const b of buttons) {
       const e = el('button', b.primary ? 'primary' : '', b.label);
-      if (b.primary) primary = e;
+      if (b.primary)
+        primary = e;
       e.onclick = async () => {
-        if (b.check && !(await b.check())) return;
+        if (b.check && !(await b.check()))
+          return;
         done(typeof b.value === 'function' ? b.value() : b.value);
       };
       bb.appendChild(e);
     }
     const key = e => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return; }
-      if (onKey && onKey(e)) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        done(null);
+        return;
+      }
+      if (onKey && onKey(e))
+        return;
       if (e.key === 'Enter' && primary && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault(); e.stopPropagation(); primary.click();
       }
     };
     document.addEventListener('keydown', key, true);
     $('modal-back').hidden = false;
-    if (onOpen) onOpen(done); else (primary || bb.lastChild).focus();
+    if (onOpen)
+      onOpen(done);
+    else
+      (primary || bb.lastChild).focus();
   });
 }
 
@@ -417,7 +524,8 @@ const alertBox = (title, text) => modal({ title, body: text, buttons: [{ label: 
 // "Save changes?" before something that would lose them. Resolves true if
 // it is fine to go on.
 async function confirmDiscard(d, what) {
-  if (!isDirty(d)) return true;
+  if (!isDirty(d))
+    return true;
   const v = await modal({
     title: 'Unsaved changes',
     body: `${docName(d)} has been modified. Save the changes before ${what}?`,
@@ -427,8 +535,10 @@ async function confirmDiscard(d, what) {
       { label: 'Save', value: 'save', primary: true },
     ],
   });
-  if (v === 'discard') return true;
-  if (v === 'save') return await save(d);
+  if (v === 'discard')
+    return true;
+  if (v === 'save')
+    return await save(d);
   return false;
 }
 
@@ -451,18 +561,24 @@ function promptBox(title, text, value = '') {
 function nextFolderName(entries) {
   const groups = new Map();
   for (const e of entries) {
-    if (!e.isDir) continue;
+    if (!e.isDir)
+      continue;
     const m = /^(.*?)(\d+)$/.exec(e.name);
-    if (!m) continue;
+    if (!m)
+      continue;
     const g = groups.get(m[1]) || { count: 0, max: -1, width: 0 };
     g.count++;
     g.max = Math.max(g.max, +m[2]);
-    if (m[2].startsWith('0')) g.width = Math.max(g.width, m[2].length);   // zero-padded: 01, 02
+    if (m[2].startsWith('0'))
+      g.width = Math.max(g.width, m[2].length);   // zero-padded: 01, 02
     groups.set(m[1], g);
   }
   let best = null;
-  for (const [prefix, g] of groups) if (!best || g.count > best[1].count) best = [prefix, g];
-  if (!best) return 'New Folder';
+  for (const [prefix, g] of groups)
+    if (!best || g.count > best[1].count)
+      best = [prefix, g];
+  if (!best)
+    return 'New Folder';
   const [prefix, g] = best;
   return prefix + String(g.max + 1).padStart(g.width, '0');
 }
@@ -507,7 +623,8 @@ async function fileDialog({ mode, dir, name = '' }) {
   }
   function render() {
     list.textContent = '';
-    if (!entries.length) list.appendChild(el('li', 'empty', '(empty folder)'));
+    if (!entries.length)
+      list.appendChild(el('li', 'empty', '(empty folder)'));
     entries.forEach((e, i) => {
       const li = el('li', (e.isDir ? 'dir' : 'file') + (i === sel ? ' sel' : ''), e.name);
       li.onclick = () => select(i);
@@ -518,21 +635,36 @@ async function fileDialog({ mode, dir, name = '' }) {
   function select(i) {
     sel = i;
     const e = entries[i];
-    if (e && !e.isDir) { nameInput.value = e.name; replaceOk = null; err.textContent = ''; }
+    if (e && !e.isDir) {
+      nameInput.value = e.name;
+      replaceOk = null;
+      err.textContent = '';
+    }
     [...list.children].forEach((li, j) => li.classList.toggle('sel', j === i));
     list.children[i]?.scrollIntoView({ block: 'nearest' });
   }
   function activateEntry(i) {
     const e = entries[i];
-    if (!e) return;
-    if (e.isDir) go(join(curDir, e.name));
-    else { nameInput.value = e.name; $('modal-buttons').querySelector('.primary').click(); }
+    if (!e)
+      return;
+    if (e.isDir)
+      go(join(curDir, e.name));
+    else {
+      nameInput.value = e.name;
+      $('modal-buttons').querySelector('.primary').click();
+    }
   }
 
   q('.fd-up').onclick = () => go(dirname(curDir));
   q('.fd-home').onclick = async () => { const r = await chromeApp.call('list', { dir: curDir }); go(r.home); };
   q('.fd-hidden').onchange = () => go(curDir);
-  dirInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(normalize(dirInput.value.trim() || '/')); } };
+  dirInput.onkeydown = e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      go(normalize(dirInput.value.trim() || '/'));
+    }
+  };
 
   // New folder: a row in this dialog, named after the numbered series it
   // continues, if any
@@ -544,7 +676,8 @@ async function fileDialog({ mode, dir, name = '' }) {
   const closeNew = () => { newRow.hidden = true; };
   const create = async () => {
     const n = newName.value.trim();
-    if (!n) return;
+    if (!n)
+      return;
     try {
       await chromeApp.call('mkdir', { path: normalize(join(curDir, n)) });
       closeNew();
@@ -555,15 +688,36 @@ async function fileDialog({ mode, dir, name = '' }) {
   q('.fd-create').onclick = create;
   q('.fd-nocreate').onclick = closeNew;
   newName.onkeydown = e => {
-    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); create(); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNew(); }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      create();
+    }
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeNew();
+    }
   };
 
   list.onkeydown = e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(sel + 1, entries.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(sel - 1, 0)); }
-    else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); e.stopPropagation(); activateEntry(sel); }
-    else if (e.key === 'Backspace') { e.preventDefault(); go(dirname(curDir)); }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      select(Math.min(sel + 1, entries.length - 1));
+    }
+    else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      select(Math.max(sel - 1, 0));
+    }
+    else if (e.key === 'Enter' && sel >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      activateEntry(sel);
+    }
+    else if (e.key === 'Backspace') {
+      e.preventDefault();
+      go(dirname(curDir));
+    }
   };
 
   // What OK means. A name with a / in it is a path (relative to the folder
@@ -571,12 +725,22 @@ async function fileDialog({ mode, dir, name = '' }) {
   // file needs a second click.
   async function check() {
     const n = nameInput.value.trim();
-    if (!n) { err.textContent = 'Type a file name.'; return false; }
+    if (!n) {
+      err.textContent = 'Type a file name.';
+      return false;
+    }
     const p = normalize(join(curDir, n));
     let st;
     try { st = await chromeApp.call('stat', { path: p }); } catch (e) { err.textContent = e.message; return false; }
-    if (st.exists && st.isDir) { nameInput.value = ''; await go(p); return false; }
-    if (mode === 'open' && !st.exists) { err.textContent = `${p} does not exist.`; return false; }
+    if (st.exists && st.isDir) {
+      nameInput.value = '';
+      await go(p);
+      return false;
+    }
+    if (mode === 'open' && !st.exists) {
+      err.textContent = `${p} does not exist.`;
+      return false;
+    }
     if (mode === 'save' && st.exists && replaceOk !== p) {
       replaceOk = p;
       err.textContent = `${basename(p)} already exists. Click Save again to replace it.`;
@@ -595,7 +759,11 @@ async function fileDialog({ mode, dir, name = '' }) {
       { label: mode === 'save' ? 'Save' : 'Open', primary: true, check, value: () => result },
     ],
     onKey: e => {
-      if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); go(dirname(curDir)); return true; }
+      if (e.altKey && e.key === 'ArrowUp') {
+        e.preventDefault();
+        go(dirname(curDir));
+        return true;
+      }
       return e.key === 'Enter' && (e.target === dirInput || e.target === list || e.target === newName);
     },
     onOpen: () => {
@@ -603,14 +771,17 @@ async function fileDialog({ mode, dir, name = '' }) {
         nameInput.focus();
         const dot = nameInput.value.lastIndexOf('.');
         nameInput.setSelectionRange(0, dot > 0 ? dot : nameInput.value.length);
-      } else list.focus();
+      }
+      else
+        list.focus();
     },
   });
 }
 
 // ── Loading and saving ───────────────────────────────────────────────────────
 function setUrl() {
-  if (!cur) return;
+  if (!cur)
+    return;
   const enc = p => encodeURIComponent(p).replace(/%2F/g, '/');
   const q = cur.path ? `?file=${enc(cur.path)}` : `?dir=${enc(cur.dir)}`;
   try { history.replaceState(null, '', q + (cur.viewOnly ? '&view' : '')); } catch {}
@@ -626,10 +797,28 @@ function setText(d, text) {
 }
 
 function newTab(dir) {
-  const d = makeDoc({ dir: dir || (cur && cur.dir) || HOME });
+  dir = dir || (cur && cur.dir) || HOME;
+  if (!TABS && cur) {
+    // One file per Chrome tab: keep an empty one, else open another Chrome tab
+    if (isBlank(cur)) {
+      cur.dir = dir;
+      return cur;
+    }
+    openChromeTab({ dir });
+    return null;
+  }
+  const d = makeDoc({ dir });
   docs.splice(cur ? docs.indexOf(cur) + 1 : docs.length, 0, d);
   activate(d);
   return d;
+}
+
+// Tab mode: ask tab.js to open t ({ file, view } or { dir }) in a new Chrome
+// tab, as a text-editor:/// link (each segment percent-encoded, as launch's
+// linkFor does)
+function openChromeTab(t) {
+  const link = 'text-editor://' + (t.file || t.dir).split('/').map(encodeURIComponent).join('/') + (t.view ? '?view' : '');
+  parent.postMessage({ openTab: link }, '*');
 }
 
 // Read path into a doc (new, or d to reload). Resolves with the doc, or null.
@@ -644,11 +833,14 @@ async function readInto(p, d) {
     d.pendingNotice = !r.dirExists
       ? [`${d.dir} does not exist; Save will fail. Use Save As to choose another folder.`, [], 'warn']
       : [`${basename(r.path)} does not exist yet; it will be created when you save.`, [], 'warn'];
-  } else {
+  }
+  else {
     Object.assign(d, { path: r.path, dir: dirname(r.path), mtimeMs: r.mtimeMs, bom: r.bom, utf8: r.utf8, readOnly: r.readOnly, externalWarned: null });
     setText(d, r.text);
-    if (!r.utf8) d.pendingNotice = ['This file is not valid UTF-8, so it is open read-only (shown as ISO-8859-1).', [], 'warn'];
-    else if (r.readOnly) d.pendingNotice = ['You cannot write to this file, so it is open read-only. Save As writes a copy.', [], 'warn'];
+    if (!r.utf8)
+      d.pendingNotice = ['This file is not valid UTF-8, so it is open read-only (shown as ISO-8859-1).', [], 'warn'];
+    else if (r.readOnly)
+      d.pendingNotice = ['You cannot write to this file, so it is open read-only. Save As writes a copy.', [], 'warn'];
   }
   d.language = languageFor(basename(d.path), d.cmDoc.getLine(0));
   d.cmDoc.modeOption = modeOf(d);
@@ -658,9 +850,17 @@ async function readInto(p, d) {
 // Open a file in a tab (or go to its tab if it is open already)
 async function openPath(p, { view = false } = {}) {
   const open = docs.find(d => d.path === p);
-  if (open) { activate(open); return open; }
+  if (open) {
+    activate(open);
+    return open;
+  }
+  if (!TABS && cur && !isBlank(cur)) {
+    openChromeTab({ file: p, view });
+    return null;
+  }
   const d = await readInto(p, makeDoc({ viewOnly: view }));
-  if (!d) return null;
+  if (!d)
+    return null;
   addDoc(d);
   return d;
 }
@@ -672,8 +872,10 @@ function textToSave(d) {
 
 // Resolves true if saved
 async function save(d = cur) {
-  if (!d) return false;
-  if (!d.path || d.readOnly) return saveAs(d);
+  if (!d)
+    return false;
+  if (!d.path || d.readOnly)
+    return saveAs(d);
   return writeTo(d, d.path, d.mtimeMs, false);
 }
 
@@ -684,14 +886,16 @@ async function writeTo(d, p, expectMtimeMs, force) {
     d.externalWarned = null;
     d.cleanGen = d.cmDoc.changeGeneration(true);
     d.pendingNotice = null;
-    if (d === cur) clearNotice();
+    if (d === cur)
+      clearNotice();
     rememberRecent(p);
     refreshDirty();
     return true;
   } catch (e) {
     const msg = e.message;
     if (/^(CHANGED|EXISTS): /.test(msg)) {
-      if (d !== cur) activate(d);
+      if (d !== cur)
+        activate(d);
       const ok = await modal({
         title: 'File changed on disk',
         body: msg.replace(/^\w+: /, '') + '. Overwrite it with your version?',
@@ -705,68 +909,100 @@ async function writeTo(d, p, expectMtimeMs, force) {
 }
 
 async function saveAs(d = cur) {
-  if (!d) return false;
-  if (d !== cur) activate(d);
+  if (!d)
+    return false;
+  if (d !== cur)
+    activate(d);
   const p = await fileDialog({ mode: 'save', dir: d.dir, name: d.path ? basename(d.path) : 'Untitled.txt' });
-  if (!p) return false;
+  if (!p)
+    return false;
   const was = { path: d.path, dir: d.dir, readOnly: d.readOnly, utf8: d.utf8, viewOnly: d.viewOnly };
   Object.assign(d, { path: p, dir: dirname(p), readOnly: false, utf8: true, viewOnly: false });
-  if (!(await writeTo(d, p, null, true))) { Object.assign(d, was); return false; }
+  if (!(await writeTo(d, p, null, true))) {
+    Object.assign(d, was);
+    return false;
+  }
   d.language = languageFor(basename(p), d.cmDoc.getLine(0));
-  if (d === cur) activate(d); else renderTabs();
+  if (d === cur)
+    activate(d);
+  else
+    renderTabs();
   return true;
 }
 
 async function saveAll() {
-  for (const d of [...docs]) if (isDirty(d) && !(await save(d))) return false;
+  for (const d of [...docs])
+    if (isDirty(d) && !(await save(d)))
+      return false;
   return true;
 }
 
 async function openFile() {
   const p = await fileDialog({ mode: 'open', dir: cur ? cur.dir : HOME });
-  if (p) await openPath(p);
+  if (p)
+    await openPath(p);
 }
 
 async function reload(d = cur) {
-  if (!d || !d.path) return;
+  if (!d || !d.path)
+    return;
   if (isDirty(d) && !(await modal({
     title: 'Reload', body: `Reloading ${docName(d)} loses your unsaved changes. Reload anyway?`,
     buttons: [{ label: 'Cancel', value: false }, { label: 'Reload', value: true, primary: true }],
-  }))) return;
+  })))
+    return;
   const pos = d.cmDoc.getCursor(), scroll = d === cur ? cm.getScrollInfo() : d.scroll;
-  if (!(await readInto(d.path, d))) return;
+  if (!(await readInto(d.path, d)))
+    return;
   d.cmDoc.setCursor(pos);
   d.scroll = scroll;
-  if (d === cur) activate(d); else renderTabs();
+  if (d === cur)
+    activate(d);
+  else
+    renderTabs();
 }
 
 // Changed on disk by something else? Checked when the window gets focus and
 // when a tab is shown.
 async function checkDisk(d = cur) {
-  if (!d || !d.path || modalOpen) return;
+  if (!d || !d.path || modalOpen)
+    return;
   let st;
   try { st = await chromeApp.call('stat', { path: d.path }); } catch { return; }
-  if (d.mtimeMs === null) return;                 // not on disk yet: nothing to compare
+  if (d.mtimeMs === null)
+    return;                 // not on disk yet: nothing to compare
   if (!st.exists) {
     if (d.externalWarned !== 'gone') {
       d.externalWarned = 'gone';
       d.mtimeMs = null;
-      if (d === cur) notice(`${d.path} has been deleted or moved. Save writes it again.`);
-      else d.pendingNotice = [`${d.path} has been deleted or moved. Save writes it again.`, [], 'warn'];
+      if (d === cur)
+        notice(`${d.path} has been deleted or moved. Save writes it again.`);
+      else
+        d.pendingNotice = [`${d.path} has been deleted or moved. Save writes it again.`, [], 'warn'];
     }
     return;
   }
-  if (st.mtimeMs === d.mtimeMs || st.mtimeMs === d.externalWarned) return;
+  if (st.mtimeMs === d.mtimeMs || st.mtimeMs === d.externalWarned)
+    return;
   d.externalWarned = st.mtimeMs;
   if (!isDirty(d)) {
     await reload(d);
-    if (d === cur) notice(`${basename(d.path)} was changed on disk and has been reloaded.`);
+    if (d === cur)
+      notice(`${basename(d.path)} was changed on disk and has been reloaded.`);
     return;
   }
-  if (d === cur) notice(`${basename(d.path)} has been modified on disk.`, [['Reload (lose my changes)', () => reload(d)]]);
+  if (d === cur)
+    notice(`${basename(d.path)} has been modified on disk.`, [['Reload (lose my changes)', () => reload(d)]]);
 }
-window.addEventListener('focus', () => { checkDisk(); if (MODE === 'window') chromeApp.post('focused'); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDisk(); });
+window.addEventListener('focus', () => {
+  checkDisk();
+  if (MODE === 'window')
+    chromeApp.post('focused');
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden)
+    checkDisk();
+});
 
 function rememberRecent(p) {
   P.recent = [p, ...P.recent.filter(x => x !== p)].slice(0, 10);
@@ -775,24 +1011,34 @@ function rememberRecent(p) {
 
 async function detachTab() {
   const d = cur;
-  if (!d) return;
+  if (!d)
+    return;
   if (!d.path || isDirty(d)) {
     const ok = await modal({
       title: 'Detach Tab',
       body: `${docName(d)} has to be saved before it can move to a window of its own. Save it now?`,
       buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, primary: true }],
     });
-    if (!ok || !(await save(d))) return;
+    if (!ok || !(await save(d)))
+      return;
   }
   try { await chromeApp.call('open', { file: d.path, view: d.viewOnly, newWindow: true }); }
   catch (e) { return alertBox('Cannot detach', e.message); }
   await closeDoc(d, { quitting: true });
-  if (!docs.length) closeWindow(); else if (!docs.includes(cur)) activate(docs[0]);
+  if (!docs.length)
+    closeWindow();
+  else if (!docs.includes(cur))
+    activate(docs[0]);
 }
 
 async function quit() {
   for (const d of [...docs]) {
-    if (isDirty(d)) { activate(d); if (!(await confirmDiscard(d, 'closing the window'))) return; d.cleanGen = d.cmDoc.changeGeneration(true); }
+    if (isDirty(d)) {
+      activate(d);
+      if (!(await confirmDiscard(d, 'closing the window')))
+        return;
+      d.cleanGen = d.cmDoc.changeGeneration(true);
+    }
   }
   docs.length = 0;
   closeWindow();
@@ -805,27 +1051,37 @@ const opt = { case: false, word: false, regex: false };
 
 function buildQuery(text, input) {
   input.classList.remove('bad');
-  if (!text) return null;
+  if (!text)
+    return null;
   let src = opt.regex ? text : text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (opt.word) src = `\\b(?:${src})\\b`;
+  if (opt.word)
+    src = `\\b(?:${src})\\b`;
   try { return new RegExp(src, 'g' + (opt.case ? '' : 'i') + 'u'); }
   catch { input.classList.add('bad'); return null; }
 }
 
 function setOverlay(q) {
-  if (overlay) cm.removeOverlay(overlay);
+  if (overlay)
+    cm.removeOverlay(overlay);
   overlay = null;
-  if (!q) return;
+  if (!q)
+    return;
   const re = new RegExp(q.source, q.flags);
   overlay = {
     token(stream) {
       re.lastIndex = stream.pos;
       const m = re.exec(stream.string);
       if (m && m.index === stream.pos) {
-        if (m[0].length) { stream.pos += m[0].length; return 'searching'; }
+        if (m[0].length) {
+          stream.pos += m[0].length;
+          return 'searching';
+        }
         stream.next(); return null;
       }
-      if (m) stream.pos = m.index; else stream.skipToEnd();
+      if (m)
+        stream.pos = m.index;
+      else
+        stream.skipToEnd();
       return null;
     },
   };
@@ -841,27 +1097,37 @@ function refreshSearch(jump = true) {
   searchQuery = buildQuery(input.value, input);
   setOverlay(searchQuery);
   countMatches();
-  if (jump && searchQuery) findNext(false, cm.getCursor('from'));
+  if (jump && searchQuery)
+    findNext(false, cm.getCursor('from'));
 }
 
 function countMatches() {
   const out = $('rd-count');
-  if (!searchQuery) { out.textContent = ''; return; }
+  if (!searchQuery) {
+    out.textContent = '';
+    return;
+  }
   const re = new RegExp(searchQuery.source, searchQuery.flags);
   const text = cm.getValue();
   let n = 0, m;
-  while ((m = re.exec(text)) && n < 100000) { n++; if (!m[0].length) re.lastIndex++; }
+  while ((m = re.exec(text)) && n < 100000) {
+    n++;
+    if (!m[0].length)
+      re.lastIndex++;
+  }
   out.textContent = n === 0 ? 'No match' : n === 1 ? '1 match' : `${n} matches`;
   $('search').title = out.textContent;
 }
 
 function findNext(reverse = false, from = null) {
-  if (!searchQuery) return false;
+  if (!searchQuery)
+    return false;
   const start = from || (reverse ? cm.getCursor('from') : cm.getCursor('to'));
   let c = cm.getSearchCursor(searchQuery, start);
   if (!(reverse ? c.findPrevious() : c.findNext())) {
     c = cm.getSearchCursor(searchQuery, reverse ? CodeMirror.Pos(cm.lastLine()) : CodeMirror.Pos(cm.firstLine(), 0));
-    if (!(reverse ? c.findPrevious() : c.findNext())) return false;
+    if (!(reverse ? c.findPrevious() : c.findNext()))
+      return false;
   }
   cm.setSelection(c.from(), c.to());
   cm.scrollIntoView({ from: c.from(), to: c.to() }, 60);
@@ -869,9 +1135,12 @@ function findNext(reverse = false, from = null) {
 }
 
 function rememberSearch(text) {
-  if (!text) return;
+  if (!text)
+    return;
   const dl = $('search-history');
-  for (const o of [...dl.options]) if (o.value === text) o.remove();
+  for (const o of [...dl.options])
+    if (o.value === text)
+      o.remove();
   const o = el('option'); o.value = text;
   dl.prepend(o);
   while (dl.options.length > 20) dl.lastChild.remove();
@@ -879,7 +1148,8 @@ function rememberSearch(text) {
 
 function focusSearch() {
   const sel = cm.getSelection();
-  if (sel && !sel.includes('\n')) $('search').value = sel;
+  if (sel && !sel.includes('\n'))
+    $('search').value = sel;
   $('searchbar').hidden = false;
   $('search').focus();
   $('search').select();
@@ -888,14 +1158,16 @@ function focusSearch() {
 
 // $1, $&, $$ in the replacement, in regular-expression mode
 function expand(rep, m) {
-  if (!opt.regex || !Array.isArray(m)) return rep;
+  if (!opt.regex || !Array.isArray(m))
+    return rep;
   return rep.replace(/\$(\d+|&|\$)/g, (_, k) => k === '$' ? '$' : k === '&' ? m[0] : (m[+k] ?? ''));
 }
 
 // Replace the selected match (if the selection is one), then find the next
 // (or previous) one, as FeatherPad's replace dock does
 function replaceStep(reverse) {
-  if (!searchQuery || !cur || cur.readOnly || cur.viewOnly) return;
+  if (!searchQuery || !cur || cur.readOnly || cur.viewOnly)
+    return;
   if (cm.somethingSelected()) {
     const from = cm.getCursor('from'), to = cm.getCursor('to');
     const c = cm.getSearchCursor(searchQuery, from);
@@ -910,7 +1182,8 @@ function replaceStep(reverse) {
 }
 
 function replaceAll() {
-  if (!searchQuery || !cur || cur.readOnly || cur.viewOnly) return;
+  if (!searchQuery || !cur || cur.readOnly || cur.viewOnly)
+    return;
   const rep = $('rd-replace').value;
   let n = 0;
   cm.operation(() => {
@@ -918,7 +1191,8 @@ function replaceAll() {
     let m;
     while ((m = c.findNext())) {
       c.replace(expand(rep, m));
-      if (++n > 100000) break;
+      if (++n > 100000)
+        break;
     }
   });
   countMatches();
@@ -953,25 +1227,46 @@ function closeJump() { $('jumpbar').hidden = true; cm.focus(); }
 function doJump() {
   const n = Math.min(Math.max(parseInt($('jump-line').value, 10) || 1, 1), cm.lineCount()) - 1;
   const target = CodeMirror.Pos(n, 0);
-  if ($('jump-select').checked) cm.setSelection(cm.getCursor('anchor'), target);
-  else cm.setCursor(target);
+  if ($('jump-select').checked)
+    cm.setSelection(cm.getCursor('anchor'), target);
+  else
+    cm.setCursor(target);
   cm.scrollIntoView(null, cm.getScrollInfo().clientHeight / 3);
   closeJump();
 }
 
 $('search').addEventListener('input', () => refreshSearch(true));
 $('search').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); rememberSearch($('search').value); findNext(e.shiftKey); }
-  else if (e.key === 'Escape') { e.preventDefault(); cm.focus(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    rememberSearch($('search').value);
+    findNext(e.shiftKey);
+  }
+  else if (e.key === 'Escape') {
+    e.preventDefault();
+    cm.focus();
+  }
 });
 $('rd-find').addEventListener('input', () => refreshSearch(true));
 for (const id of ['rd-find', 'rd-replace']) $(id).addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); replaceStep(e.shiftKey); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeReplace(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    replaceStep(e.shiftKey);
+  }
+  else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeReplace();
+  }
 });
 $('jump-line').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); doJump(); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeJump(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    doJump();
+  }
+  else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeJump();
+  }
 });
 $('s-next').onclick = () => { rememberSearch($('search').value); findNext(false); };
 $('s-prev').onclick = () => { rememberSearch($('search').value); findNext(true); };
@@ -994,12 +1289,15 @@ function applyPrefs() {
   const dark = P.theme === 'dark' || (P.theme === 'auto' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.setProperty('--font-size', P.fontSize + 'px');
-  if (P.fontFamily) document.documentElement.style.setProperty('--font-family', `"${P.fontFamily.replace(/"/g, '')}", monospace`);
-  else document.documentElement.style.removeProperty('--font-family');
+  if (P.fontFamily)
+    document.documentElement.style.setProperty('--font-family', `"${P.fontFamily.replace(/"/g, '')}", monospace`);
+  else
+    document.documentElement.style.removeProperty('--font-family');
   cm.setOption('lineNumbers', !!P.lineNumbers);
   cm.setOption('lineWrapping', !!P.wrap);
   cm.setOption('styleActiveLine', !!P.highlightLine);
-  if (cur) cm.setOption('mode', modeOf(cur));
+  if (cur)
+    cm.setOption('mode', modeOf(cur));
   renderSidePane();
   updateStatus();
   cm.refresh();
@@ -1015,7 +1313,8 @@ async function fontDialog() {
   body.append(el('label', '', 'Font family:'), fam, el('label', '', 'Size (px):'), size);
   const ok = await modal({ title: 'Font', body, buttons: [{ label: 'Cancel', value: false }, { label: 'OK', value: true, primary: true }],
     onOpen: () => fam.focus() });
-  if (!ok) return;
+  if (!ok)
+    return;
   P.fontFamily = fam.value.trim();
   P.fontSize = Math.min(48, Math.max(7, parseInt(size.value, 10) || 14));
   applyPrefs(); savePrefs(['fontFamily', 'fontSize']);
@@ -1037,7 +1336,8 @@ async function preferences() {
     el('label', '', 'Wrap lines:'), wr);
   const ok = await modal({ title: 'Preferences', body, buttons: [{ label: 'Cancel', value: false }, { label: 'OK', value: true, primary: true }],
     onOpen: () => theme.focus() });
-  if (!ok) return;
+  if (!ok)
+    return;
   Object.assign(P, { theme: theme.value, highlightLine: hl.checked, lineNumbers: ln.checked, wrap: wr.checked });
   applyPrefs(); savePrefs(['theme', 'highlightLine', 'lineNumbers', 'wrap']);
 }
@@ -1045,35 +1345,51 @@ async function preferences() {
 // ── Edit commands ────────────────────────────────────────────────────────────
 const editable = () => cur && !cur.readOnly && !cur.viewOnly;
 function transformSelection(fn) {
-  if (!editable() || !cm.somethingSelected()) return;
+  if (!editable() || !cm.somethingSelected())
+    return;
   cm.replaceSelections(cm.getSelections().map(fn), 'around');
 }
 const startCase = s => s.toLowerCase().replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 
 function sortLines(reverse) {
-  if (!editable()) return;
+  if (!editable())
+    return;
   let from = cm.getCursor('from').line, to = cm.getCursor('to').line;
-  if (!cm.somethingSelected()) { from = cm.firstLine(); to = cm.lastLine(); }
-  else if (cm.getCursor('to').ch === 0 && to > from) to--;
+  if (!cm.somethingSelected()) {
+    from = cm.firstLine();
+    to = cm.lastLine();
+  }
+  else if (cm.getCursor('to').ch === 0 && to > from)
+    to--;
   const lines = [];
   for (let i = from; i <= to; i++) lines.push(cm.getLine(i));
   lines.sort((a, b) => a.localeCompare(b));
-  if (reverse) lines.reverse();
+  if (reverse)
+    lines.reverse();
   cm.replaceRange(lines.join('\n'), CodeMirror.Pos(from, 0), CodeMirror.Pos(to, cm.getLine(to).length));
 }
 
 // Tab characters that indent text become spaces (FeatherPad: "Text Tabs to Spaces")
 function tabsToSpaces() {
-  if (!editable()) return;
+  if (!editable())
+    return;
   const width = cm.getOption('tabSize');
   cm.operation(() => {
     for (let i = cm.firstLine(); i <= cm.lastLine(); i++) {
       const line = cm.getLine(i);
-      if (!line.includes('\t')) continue;
+      if (!line.includes('\t'))
+        continue;
       let out = '', col = 0;
       for (const ch of line) {
-        if (ch === '\t') { const n = width - (col % width); out += ' '.repeat(n); col += n; }
-        else { out += ch; col++; }
+        if (ch === '\t') {
+          const n = width - (col % width);
+          out += ' '.repeat(n);
+          col += n;
+        }
+        else {
+          out += ch;
+          col++;
+        }
       }
       cm.replaceRange(out, CodeMirror.Pos(i, 0), CodeMirror.Pos(i, line.length));
     }
@@ -1083,34 +1399,44 @@ function tabsToSpaces() {
 }
 
 async function clipboardCut() {
-  if (!cm.somethingSelected()) return;
-  try { await navigator.clipboard.writeText(cm.getSelection()); if (editable()) cm.replaceSelection(''); }
+  if (!cm.somethingSelected())
+    return;
+  try {
+    await navigator.clipboard.writeText(cm.getSelection());
+    if (editable())
+      cm.replaceSelection('');
+  }
   catch { alertBox('Cut', 'This browser did not allow access to the clipboard here. Ctrl+X works.'); }
 }
 async function clipboardCopy() {
-  if (!cm.somethingSelected()) return;
+  if (!cm.somethingSelected())
+    return;
   try { await navigator.clipboard.writeText(cm.getSelection()); }
   catch { alertBox('Copy', 'This browser did not allow access to the clipboard here. Ctrl+C works.'); }
 }
 async function clipboardPaste() {
-  if (!editable()) return;
+  if (!editable())
+    return;
   try { cm.replaceSelection(await navigator.clipboard.readText()); }
   catch { alertBox('Paste', 'This browser did not allow reading the clipboard here. Ctrl+V works.'); }
 }
 function pasteDate() {
-  if (!editable()) return;
+  if (!editable())
+    return;
   const d = new Date(), z = n => String(n).padStart(2, '0');
   cm.replaceSelection(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
 }
 
 function printDoc() {
-  if (!cur) return;
+  if (!cur)
+    return;
   $('print-area').textContent = cm.getValue();
   window.print();
 }
 
 function documentProperties() {
-  if (!cur) return;
+  if (!cur)
+    return;
   const d = cur;
   const text = cm.getValue();
   const t = el('table');
@@ -1123,7 +1449,8 @@ function documentProperties() {
   row('Lines', String(cm.lineCount()));
   row('Characters', String(text.length));
   row('Words', $('st-words').textContent);
-  if (d.mtimeMs) row('Last saved or loaded', new Date(d.mtimeMs).toLocaleString());
+  if (d.mtimeMs)
+    row('Last saved or loaded', new Date(d.mtimeMs).toLocaleString());
   row('State', [isDirty(d) ? 'modified' : 'unmodified', d.viewOnly ? 'view only' : d.readOnly ? 'read-only' : ''].filter(Boolean).join(', '));
   modal({ title: 'Document Properties', body: t, buttons: [{ label: 'Close', value: true, primary: true }] });
 }
@@ -1136,7 +1463,8 @@ async function sessions() {
   const render = () => {
     ul.textContent = '';
     const names = Object.keys(P.sessions).sort((a, b) => a.localeCompare(b));
-    if (!names.length) ul.append(el('li', 'empty', 'No saved sessions yet.'));
+    if (!names.length)
+      ul.append(el('li', 'empty', 'No saved sessions yet.'));
     for (const n of names) {
       const li = el('li', n === sel ? 'sel' : '', `${n}  (${P.sessions[n].length} file${P.sessions[n].length === 1 ? '' : 's'})`);
       li.title = P.sessions[n].join('\n');
@@ -1153,31 +1481,46 @@ async function sessions() {
   body.append(el('p', '', 'A session is a named list of files to open together.'), ul, bar);
   saveBtn.onclick = async () => {
     const files = docs.filter(d => d.path).map(d => d.path);
-    if (!files.length) return;
+    if (!files.length)
+      return;
     const name = await promptBox('Save Session', 'Name for this session:', sel || 'Session');
-    if (name) { P.sessions[name] = files; savePrefs(['sessions']); }
+    if (name) {
+      P.sessions[name] = files;
+      savePrefs(['sessions']);
+    }
     sessions();
   };
-  delBtn.onclick = () => { if (sel) { delete P.sessions[sel]; sel = null; savePrefs(['sessions']); render(); } };
+  delBtn.onclick = () => {
+    if (sel) {
+      delete P.sessions[sel];
+      sel = null;
+      savePrefs(['sessions']);
+      render();
+    }
+  };
   const v = await modal({
     title: 'Save/Restore Session', body,
     buttons: [{ label: 'Close', value: null }, { label: 'Open session', primary: true, value: () => sel }],
   });
-  if (v && P.sessions[v]) for (const p of P.sessions[v]) await openPath(p);
+  if (v && P.sessions[v])
+    for (const p of P.sessions[v]) await openPath(p);
 }
 
 // ── Help ─────────────────────────────────────────────────────────────────────
 function help() {
   const t = el('table');
   for (const m of MENUS) for (const it of m.items) {
-    if (!it || !it.cmd || !COMMANDS[it.cmd].key) continue;
+    const c = typeof it === 'string' && COMMANDS[it];
+    if (!c || !c.key)
+      continue;
     const tr = el('tr');
-    tr.append(el('td', '', COMMANDS[it.cmd].key), el('td', '', `${m.label.replace('&', '')} → ${COMMANDS[it.cmd].label.replace('&', '')}`));
+    tr.append(el('td', '', c.key), el('td', '', `${m.label.replace('&', '')} → ${c.label.replace('&', '')}`));
     t.append(tr);
   }
   const body = el('div');
   body.append(el('p', '', 'Keyboard shortcuts (the same as FeatherPad\'s). Extra: Ctrl+/ comments lines; F3 and Shift+F3 find again; Ctrl+= and Ctrl+- change the text size.'), t);
-  if (MODE === 'tab') body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Windows opened by launch get every shortcut.'));
+  if (MODE === 'tab')
+    body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Each Chrome tab holds one file: New and Open open another Chrome tab. Windows opened by launch hold several files as tabs and get every shortcut.'));
   modal({ title: 'Help', body, buttons: [{ label: 'Close', value: true, primary: true }] });
 }
 function about() {
@@ -1197,13 +1540,16 @@ const COMMANDS = {
   new:        C('&New', 'Ctrl+N', () => newTab()),
   open:       C('&Open', 'Ctrl+O', openFile),
   session:    C('Sa&ve/Restore Session', 'Ctrl+M', sessions),
-  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane }),
-  detach:     C('&Detach Tab', 'Ctrl+T', detachTab),
-  lastActive: C('Last Active Tab', 'F1', () => { if (lastActive && docs.includes(lastActive)) activate(lastActive); }),
-  nextTab:    C('Ne&xt Tab', 'Alt+Right', () => activate(docs[(docs.indexOf(cur) + 1) % docs.length])),
-  prevTab:    C('Previous Ta&b', 'Alt+Left', () => activate(docs[(docs.indexOf(cur) - 1 + docs.length) % docs.length])),
-  lastTab:    C('&Last Tab', 'Alt+Up', () => activate(docs[docs.length - 1])),
-  firstTab:   C('&First Tab', 'Alt+Down', () => activate(docs[0])),
+  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane, tabs: true }),
+  detach:     C('&Detach Tab', 'Ctrl+T', detachTab, { tabs: true }),
+  lastActive: C('Last Active Tab', 'F1', () => {
+    if (lastActive && docs.includes(lastActive))
+      activate(lastActive);
+  }, { tabs: true }),
+  nextTab:    C('Ne&xt Tab', 'Alt+Right', () => activate(docs[(docs.indexOf(cur) + 1) % docs.length]), { tabs: true }),
+  prevTab:    C('Previous Ta&b', 'Alt+Left', () => activate(docs[(docs.indexOf(cur) - 1 + docs.length) % docs.length]), { tabs: true }),
+  lastTab:    C('&Last Tab', 'Alt+Up', () => activate(docs[docs.length - 1]), { tabs: true }),
+  firstTab:   C('&First Tab', 'Alt+Down', () => activate(docs[0]), { tabs: true }),
   reload:     C('Reload', 'Ctrl+Shift+R', () => reload()),
   save:       C('&Save', 'Ctrl+S', () => save()),
   saveAs:     C('Save &As', 'Ctrl+Shift+S', () => saveAs()),
@@ -1214,7 +1560,8 @@ const COMMANDS = {
   quit:       C('&Quit', 'Ctrl+Q', quit),
 
   edit:       C('&Edit', 'Ctrl+Shift+E', () => {
-    if (!cur || !cur.viewOnly) return;
+    if (!cur || !cur.viewOnly)
+      return;
     cur.viewOnly = false; activate(cur);
   }, { enabled: () => cur && cur.viewOnly }),
   undo:       C('&Undo', 'Ctrl+Z', () => cm.undo(), { inEditor: true }),
@@ -1247,13 +1594,25 @@ const COMMANDS = {
   about:      C('&About', '', about),
 
   // Not in FeatherPad's menus
-  findNext:   C('Find Next', 'F3', () => { if (!searchQuery) focusSearch(); else findNext(false); }),
+  findNext:   C('Find Next', 'F3', () => {
+    if (!searchQuery)
+      focusSearch();
+    else
+      findNext(false);
+  }),
   findPrev:   C('Find Previous', 'Shift+F3', () => findNext(true)),
   zoomIn:     C('Larger Text', 'Ctrl+=', () => zoom(1)),
   zoomIn2:    C('Larger Text', 'Ctrl++', () => zoom(1)),
   zoomOut:    C('Smaller Text', 'Ctrl+-', () => zoom(-1)),
   zoomReset:  C('Normal Text Size', 'Ctrl+0', () => zoom(0)),
 };
+
+// Tab mode has no tabs: drop the commands that show, switch or move them
+if (!TABS) {
+  for (const [id, c] of Object.entries(COMMANDS))
+    if (c.tabs)
+      delete COMMANDS[id];
+}
 
 // Menus: command ids, '-' for a separator, { sub, items } for a submenu
 const MENUS = [
@@ -1270,7 +1629,8 @@ const MENUS = [
 
 function recentItems() {
   const items = P.recent.map(p => ({ label: p, run: () => openPath(p) }));
-  if (!items.length) items.push({ label: '(none)', disabled: true });
+  if (!items.length)
+    items.push({ label: '(none)', disabled: true });
   items.push('-', { label: '&Clear', run: () => { P.recent = []; savePrefs(['recent']); } });
   return items;
 }
@@ -1296,19 +1656,29 @@ function buildMenubar() {
     const b = el('button', 'mb mn');
     b.innerHTML = mnemonic(m.label);
     b.addEventListener('mousedown', e => { e.preventDefault(); openMenu && openMenu.index === i ? closeMenus() : showMenu(i); });
-    b.addEventListener('mouseenter', () => { if (openMenu && openMenu.index !== i) showMenu(i); });
+    b.addEventListener('mouseenter', () => {
+      if (openMenu && openMenu.index !== i)
+        showMenu(i);
+    });
     bar.append(b);
   });
 }
 
 function resolveItems(items) {
-  return (typeof items === 'function' ? items() : items).map(it => {
-    if (it === '-') return '-';
+  // Skip commands this mode doesn't have, then separators left doubled or
+  // at either end
+  const list = (typeof items === 'function' ? items() : items)
+    .filter(it => typeof it !== 'string' || it === '-' || COMMANDS[it])
+    .filter((it, i, a) => it !== '-' || (i > 0 && i < a.length - 1 && a[i + 1] !== '-'));
+  return list.map(it => {
+    if (it === '-')
+      return '-';
     if (typeof it === 'string') {
       const c = COMMANDS[it];
       return { label: c.label, key: c.key, run: c.run, checked: c.checked, disabled: c.enabled ? !c.enabled() : false };
     }
-    if (it.sub) return { label: it.sub, sub: it.items };
+    if (it.sub)
+      return { label: it.sub, sub: it.items };
     return { ...it, disabled: !!it.disabled };
   });
 }
@@ -1317,14 +1687,19 @@ function renderMenu(box, items, x, y) {
   box.textContent = '';
   box.hidden = false;
   items.forEach((it, i) => {
-    if (it === '-') { box.append(el('div', 'sep')); return; }
+    if (it === '-') {
+      box.append(el('div', 'sep'));
+      return;
+    }
     const row = el('div', 'mi mn' + (it.disabled ? ' disabled' : ''));
     row.dataset.i = i;
     const ck = el('span', 'ck', it.checked ? (it.checked() ? '✓' : '') : '');
     const lb = el('span', 'lb'); lb.innerHTML = mnemonic(it.label.replace(/</g, '&lt;'));
     row.append(ck, lb);
-    if (it.sub) row.append(el('span', 'sub', '▸'));
-    else if (it.key) row.append(el('span', 'ky', it.key));
+    if (it.sub)
+      row.append(el('span', 'sub', '▸'));
+    else if (it.key)
+      row.append(el('span', 'ky', it.key));
     row.addEventListener('mouseenter', () => setActive(box, i));
     row.addEventListener('mousedown', e => e.preventDefault());
     row.addEventListener('click', () => chooseItem(box, i));
@@ -1353,7 +1728,10 @@ function setActive(box, i) {
   const it = box._items[i];
   // Submenus open on hover
   if (box === $('menu-popup')) {
-    if (openMenu && openMenu.sub && openMenu.subOf !== i) { openMenu.sub.remove(); openMenu.sub = null; }
+    if (openMenu && openMenu.sub && openMenu.subOf !== i) {
+      openMenu.sub.remove();
+      openMenu.sub = null;
+    }
     if (it && it.sub && (!openMenu.sub)) {
       const row = box.querySelector(`[data-i="${i}"]`).getBoundingClientRect();
       const sub = el('div', 'menu'); sub.setAttribute('role', 'menu');
@@ -1366,8 +1744,14 @@ function setActive(box, i) {
 
 function chooseItem(box, i) {
   const it = box._items[i];
-  if (!it || it === '-' || it.disabled) return;
-  if (it.sub) { setActive(box, i); if (openMenu.sub) setActive(openMenu.sub, firstEnabled(openMenu.sub, 0, 1)); return; }
+  if (!it || it === '-' || it.disabled)
+    return;
+  if (it.sub) {
+    setActive(box, i);
+    if (openMenu.sub)
+      setActive(openMenu.sub, firstEnabled(openMenu.sub, 0, 1));
+    return;
+  }
   closeMenus();
   cm.focus();
   Promise.resolve().then(() => it.run && it.run());
@@ -1377,20 +1761,24 @@ function firstEnabled(box, from, dir) {
   const n = box._items.length;
   for (let k = 0, i = from; k < n; k++, i = (i + dir + n) % n) {
     const it = box._items[i];
-    if (it !== '-' && !it.disabled) return i;
+    if (it !== '-' && !it.disabled)
+      return i;
   }
   return -1;
 }
 
 function closeMenus() {
-  if (!openMenu) return;
-  if (openMenu.sub) openMenu.sub.remove();
+  if (!openMenu)
+    return;
+  if (openMenu.sub)
+    openMenu.sub.remove();
   $('menu-popup').hidden = true;
   for (const b of $('menubar').children) b.classList.remove('open');
   openMenu = null;
 }
 document.addEventListener('mousedown', e => {
-  if (openMenu && !e.target.closest('.menu') && !e.target.closest('#menubar')) closeMenus();
+  if (openMenu && !e.target.closest('.menu') && !e.target.closest('#menubar'))
+    closeMenus();
 });
 window.addEventListener('blur', closeMenus);
 window.addEventListener('resize', closeMenus);
@@ -1400,22 +1788,47 @@ function menuKey(e) {
   const main = $('menu-popup');
   const box = openMenu.sub && openMenu.sub._active >= 0 ? openMenu.sub : main;
   const k = e.key;
-  if (k === 'Escape') { if (box !== main) { openMenu.sub.remove(); openMenu.sub = null; } else { closeMenus(); cm.focus(); } }
-  else if (k === 'ArrowDown') setActive(box, firstEnabled(box, box._active + 1, 1));
-  else if (k === 'ArrowUp') setActive(box, firstEnabled(box, box._active < 0 ? box._items.length - 1 : box._active - 1, -1));
+  if (k === 'Escape') {
+    if (box !== main) {
+      openMenu.sub.remove();
+      openMenu.sub = null;
+    }
+    else {
+      closeMenus();
+      cm.focus();
+    }
+  }
+  else if (k === 'ArrowDown')
+    setActive(box, firstEnabled(box, box._active + 1, 1));
+  else if (k === 'ArrowUp')
+    setActive(box, firstEnabled(box, box._active < 0 ? box._items.length - 1 : box._active - 1, -1));
   else if (k === 'ArrowRight') {
     const it = main._items[main._active];
-    if (box === main && it && it.sub) chooseItem(main, main._active);
-    else showMenu((openMenu.index + 1) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
-  } else if (k === 'ArrowLeft') {
-    if (box !== main) { openMenu.sub.remove(); openMenu.sub = null; }
-    else showMenu((openMenu.index - 1 + MENUS.length) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
-  } else if (k === 'Enter' || k === ' ') { if (box._active >= 0) chooseItem(box, box._active); }
+    if (box === main && it && it.sub)
+      chooseItem(main, main._active);
+    else
+      showMenu((openMenu.index + 1) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
+  }
+  else if (k === 'ArrowLeft') {
+    if (box !== main) {
+      openMenu.sub.remove();
+      openMenu.sub = null;
+    }
+    else
+      showMenu((openMenu.index - 1 + MENUS.length) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
+  }
+  else if (k === 'Enter' || k === ' ') {
+    if (box._active >= 0)
+      chooseItem(box, box._active);
+  }
   else if (k.length === 1 && !e.ctrlKey) {
     // Mnemonic letter
     const i = box._items.findIndex(it => it !== '-' && !it.disabled && /&(.)/.exec(it.label)?.[1].toLowerCase() === k.toLowerCase());
-    if (i >= 0) chooseItem(box, i);
-  } else return false;
+    if (i >= 0)
+      chooseItem(box, i);
+  }
+  else
+    return false;
   return true;
 }
 
@@ -1425,9 +1838,14 @@ const TOOLBAR = [['new', 'new'], ['open', 'open'], ['save', 'save'], '-', ['undo
 function buildToolbar() {
   const bar = $('toolbar');
   for (const t of TOOLBAR) {
-    if (t === '-') { bar.append(el('span', 'sep')); continue; }
+    if (t === '-') {
+      bar.append(el('span', 'sep'));
+      continue;
+    }
     const [cmd, ic] = t;
     const c = COMMANDS[cmd];
+    if (!c)
+      continue;   // not in this mode
     const b = el('button');
     b.dataset.cmd = cmd;
     b.innerHTML = icon(ic);
@@ -1454,56 +1872,97 @@ $('st-syntax').addEventListener('mousedown', e => e.preventDefault());
 // "Ctrl+Shift+S" etc. for a keydown event
 function keyName(e) {
   let k = e.key;
-  if (k === ' ') k = 'Space';
-  else if (k.length === 1) k = k.toUpperCase();
-  else if (k.startsWith('Arrow')) k = k.slice(5);
-  if (['Control', 'Shift', 'Alt', 'Meta'].includes(k)) return null;
+  if (k === ' ')
+    k = 'Space';
+  else if (k.length === 1)
+    k = k.toUpperCase();
+  else if (k.startsWith('Arrow'))
+    k = k.slice(5);
+  if (['Control', 'Shift', 'Alt', 'Meta'].includes(k))
+    return null;
   // Shift turns = into + and - into _ on many layouts; keep the key's own name
-  if (e.code === 'Equal' && e.ctrlKey) k = e.shiftKey ? '+' : '=';
-  if (e.code === 'Minus' && e.ctrlKey) k = '-';
+  if (e.code === 'Equal' && e.ctrlKey)
+    k = e.shiftKey ? '+' : '=';
+  if (e.code === 'Minus' && e.ctrlKey)
+    k = '-';
   const mods = [];
-  if (e.ctrlKey || e.metaKey) mods.push('Ctrl');
-  if (e.altKey) mods.push('Alt');
-  if (e.shiftKey && !(k === '+' && e.code === 'Equal')) mods.push('Shift');
+  if (e.ctrlKey || e.metaKey)
+    mods.push('Ctrl');
+  if (e.altKey)
+    mods.push('Alt');
+  if (e.shiftKey && !(k === '+' && e.code === 'Equal'))
+    mods.push('Shift');
   return [...mods, k].join('+');
 }
 const KEYMAP = new Map();
-for (const [id, c] of Object.entries(COMMANDS)) if (c.key) KEYMAP.set(c.key, id);
+for (const [id, c] of Object.entries(COMMANDS))
+  if (c.key)
+    KEYMAP.set(c.key, id);
 
 window.addEventListener('keydown', e => {
   document.body.classList.toggle('alt-held', e.key === 'Alt');
-  if (modalOpen) return;
-  if (openMenu) { if (menuKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
+  if (modalOpen)
+    return;
+  if (openMenu) {
+    if (menuKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return;
+  }
   // Alt+letter opens a menu (Alt alone, released, is not used)
   if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key.length === 1) {
     const i = MENUS.findIndex(m => /&(.)/.exec(m.label)[1].toLowerCase() === e.key.toLowerCase());
-    if (i >= 0) { e.preventDefault(); e.stopPropagation(); showMenu(i); setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1)); return; }
+    if (i >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      showMenu(i);
+      setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
+      return;
+    }
   }
-  if (e.key === 'Escape' && !$('replacedock').hidden) { e.preventDefault(); closeReplace(); return; }
-  if (e.key === 'Escape' && !$('jumpbar').hidden) { e.preventDefault(); closeJump(); return; }
+  if (e.key === 'Escape' && !$('replacedock').hidden) {
+    e.preventDefault();
+    closeReplace();
+    return;
+  }
+  if (e.key === 'Escape' && !$('jumpbar').hidden) {
+    e.preventDefault();
+    closeJump();
+    return;
+  }
   const name = keyName(e);
   const id = name && KEYMAP.get(name);
-  if (!id) return;
+  if (!id)
+    return;
   const c = COMMANDS[id];
-  if (c.inEditor) return;   // CodeMirror and text boxes do these themselves
+  if (c.inEditor)
+    return;   // CodeMirror and text boxes do these themselves
   e.preventDefault();
   e.stopPropagation();
   c.run();
 }, true);
-window.addEventListener('keyup', e => { if (e.key === 'Alt') document.body.classList.remove('alt-held'); });
+window.addEventListener('keyup', e => {
+  if (e.key === 'Alt')
+    document.body.classList.remove('alt-held');
+});
 
 // Unsaved changes when the window or tab closes: Chrome asks
 window.addEventListener('beforeunload', e => {
-  if (MODE === 'window') {
+  if (MODE === 'window')
     chromeApp.post('settingsSet', { window: { w: window.outerWidth, h: window.outerHeight, x: window.screenX, y: window.screenY } });
+  if (docs.some(isDirty)) {
+    e.preventDefault();
+    e.returnValue = '';
   }
-  if (docs.some(isDirty)) { e.preventDefault(); e.returnValue = ''; }
 });
 
 // node asks this window to open a file (another launch, or a link)
 chromeApp.on('open', async t => {
-  if (t.file) await openPath(t.file, { view: !!t.view });
-  else newTab(t.dir);
+  if (t.file)
+    await openPath(t.file, { view: !!t.view });
+  else
+    newTab(t.dir);
 });
 
 // ── Start ────────────────────────────────────────────────────────────────────
@@ -1513,14 +1972,20 @@ buildToolbar();
 (async () => {
   try {
     const s = await chromeApp.call('settingsGet');
-    for (const k of PREF_KEYS) if (s[k] !== undefined) P[k] = s[k];
+    for (const k of PREF_KEYS)
+      if (s[k] !== undefined)
+        P[k] = s[k];
   } catch {}
   try { HOME = (await chromeApp.call('list', { dir: '/' })).home; } catch {}
   applyPrefs();
   const q = new URLSearchParams(location.search);
   if (q.get('file')) {
     const d = await openPath(q.get('file'), { view: VIEW_START });
-    if (!d) newTab(dirname(q.get('file')));
-  } else newTab(q.get('dir') || HOME);
-  if (MODE === 'window') chromeApp.post('focused');
+    if (!d)
+      newTab(dirname(q.get('file')));
+  }
+  else
+    newTab(q.get('dir') || HOME);
+  if (MODE === 'window')
+    chromeApp.post('focused');
 })();

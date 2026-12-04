@@ -31,16 +31,19 @@ fs.writeFileSync(path.join(work, 'other.txt'), 'other\n');
 
 // Same answers as launch's serve()
 const serve = async url => {
-  if (url.pathname === '/') return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
+  if (url.pathname === '/')
+    return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!(rel === 'app.js' || rel === 'style.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel))) return null;
+  if (!(rel === 'app.js' || rel === 'style.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
+    return null;
   return { headers: { 'Content-Type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }, body: fs.readFileSync(path.join(ROOT, rel)) };
 };
 
 let failures = 0;
 function check(what, ok, detail = '') {
   console.log(`${ok ? '✔' : '✘'} ${what}${ok ? '' : `  (${detail})`}`);
-  if (!ok) failures++;
+  if (!ok)
+    failures++;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -65,12 +68,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const win = await app.open('/' + q(t), { width: 1000, height: 760 });
     const ev = async expr => {
       const r = await cdp().send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, win.sessionId);
-      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      if (r.exceptionDetails)
+        throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
       return r.result.value;
     };
     const until = async (expr, ms = 5000) => {
       const end = Date.now() + ms;
-      while (Date.now() < end) { try { if (await ev(expr)) return true; } catch {} await sleep(50); }
+      while (Date.now() < end) { try {
+        if (await ev(expr))
+          return true;
+      } catch {} await sleep(50); }
       return false;
     };
     const CODES = { Enter: 13, Escape: 27, F1: 112, F3: 114, Tab: 9, Left: 37, Up: 38, Right: 39, Down: 40, '=': 187, '-': 189 };
@@ -239,7 +246,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // 9. Closing with unsaved changes: Chrome asks (beforeunload)
   let dialog = null;
-  const onDialog = (prm, sid) => { if (sid === p.win.sessionId) dialog = prm; };
+  const onDialog = (prm, sid) => {
+    if (sid === p.win.sessionId)
+      dialog = prm;
+  };
   cdp().on('Page.javascriptDialogOpening', onDialog);
   await p.ev('cm.replaceRange("y", {line: 0, ch: 0})');
   await p.click('#editor');
@@ -247,7 +257,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const t0 = Date.now();
   while (!dialog && Date.now() - t0 < 3000) await sleep(50);
   check('closing the window with unsaved changes makes Chrome ask', dialog && dialog.type === 'beforeunload', JSON.stringify(dialog));
-  if (dialog) await cdp().send('Page.handleJavaScriptDialog', { accept: true }, p.win.sessionId).catch(() => {});
+  if (dialog)
+    await cdp().send('Page.handleJavaScriptDialog', { accept: true }, p.win.sessionId).catch(() => {});
   cdp().off('Page.javascriptDialogOpening', onDialog);
   await sleep(300);
 
@@ -261,7 +272,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.until('!document.title.startsWith("*")');
   check('CRLF line endings are kept on save', fs.readFileSync(crlf, 'utf8') === 'one\r\ntwo!\r\n', JSON.stringify(fs.readFileSync(crlf, 'utf8')));
   await p.key('q', { ctrl: true });
-  check('Ctrl+Q closes the window', await (async () => { for (let i = 0; i < 40; i++) { if (p.win.closedByPage) return true; await sleep(50); } return false; })());
+  check('Ctrl+Q closes the window', await (async () => { for (let i = 0; i < 40; i++) {
+    if (p.win.closedByPage)
+      return true;
+    await sleep(50);
+  } return false; })());
 
   p = await page({ file: crlf, view: true });
   check('?view opens read-only, with an Edit button', await p.ev('cm.getOption("readOnly") === true && $("st-ro").textContent === "View only" && !document.querySelector("#toolbar [data-cmd=edit]").hidden'));
