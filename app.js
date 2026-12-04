@@ -1346,16 +1346,15 @@ function applyPrefs() {
 }
 darkQuery.addEventListener('change', applyPrefs);
 
-// The toolbar's theme button cycles Automatic → Light → Dark, as in
-// dolphin-lite-web; Preferences has the same setting
-const THEMES = ['auto', 'light', 'dark'];
+// The toolbar's theme button flips between Light and Dark, so every click
+// shows a change. Automatic (follow the desktop) is in Preferences.
 const THEME_TIP = {
-  auto: 'Theme: Automatic (follows the desktop). Click for Light',
+  auto: 'Theme: Automatic (follows the desktop). Click to switch',
   light: 'Theme: Light. Click for Dark',
-  dark: 'Theme: Dark. Click for Automatic',
+  dark: 'Theme: Dark. Click for Light',
 };
-function cycleTheme() {
-  P.theme = THEMES[(THEMES.indexOf(P.theme) + 1) % THEMES.length];
+function toggleTheme() {
+  P.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyPrefs();
   savePrefs(['theme']);
 }
@@ -1652,7 +1651,7 @@ const COMMANDS = {
   syntax:     C('&Syntax Highlighting', 'Ctrl+Shift+H', () => toggle('syntax'), { checked: () => P.syntax }),
   font:       C('&Font', '', fontDialog),
   prefs:      C('&Preferences', 'Ctrl+Shift+P', preferences),
-  theme:      C('Next &Theme (Automatic, Light, Dark)', '', cycleTheme),
+  theme:      C('&Dark Theme', '', toggleTheme, { checked: () => document.documentElement.dataset.theme === 'dark' }),
 
   find:       C('&Find', 'Ctrl+F', focusSearch),
   replace:    C('&Replace', 'Ctrl+R', openReplace),

@@ -264,15 +264,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.until('docs.length === 1');
   await p.key('p', { ctrl: true, alt: true });
 
-  // The theme button cycles Automatic → Light → Dark → Automatic, and is saved
+  // The theme button flips Light ↔ Dark, one click each way, and is saved
   const themeSaved = () => JSON.parse(fs.readFileSync(path.join(tmp, 'config', 'text-editor', 'settings.json'), 'utf8')).theme;
-  const theme0 = await p.ev('P.theme');
+  const look0 = await p.ev('document.documentElement.dataset.theme');
   await p.click('#toolbar [data-cmd="theme"]');
-  await p.click('#toolbar [data-cmd="theme"]');
-  check('the theme button cycles Automatic → Light → Dark', theme0 === 'auto' && await p.until('P.theme === "dark" && document.documentElement.dataset.theme === "dark"') && /Dark/.test(await p.ev('document.querySelector(\'#toolbar [data-cmd="theme"]\').title')));
+  check('one click on the theme button switches Light → Dark', look0 === 'light' && await p.until('P.theme === "dark" && document.documentElement.dataset.theme === "dark"') && /Click for Light/.test(await p.ev('document.querySelector(\'#toolbar [data-cmd="theme"]\').title')));
   check('… and saves it', await p.until('true') && themeSaved() === 'dark', themeSaved());
   await p.click('#toolbar [data-cmd="theme"]');
-  check('… then back to Automatic', await p.until('P.theme === "auto"'));
+  check('… one more click switches back to Light', await p.until('P.theme === "light" && document.documentElement.dataset.theme === "light"'));
+  await p.ev('P.theme = "auto"; applyPrefs(); savePrefs(["theme"]); true');
 
   // 8. Menus
   await p.click('#menubar .mb:nth-child(1)');
