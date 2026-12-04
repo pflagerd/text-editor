@@ -2,7 +2,7 @@
 // chrome-app.js — run a local web UI in Chrome, driven by node, with no HTTP
 // server. Written to be lifted into other tools unchanged (it knows nothing
 // about dolphin-lite-web); it uses only node built-ins. (text-editor's copy
-// adds the appWindows option to dolphin-lite-web's at bbc0a4a.)
+// adds the appWindows option to dolphin-lite-web's at bbc0a4a; if/else reformatted to JAVASCRIPT.md.)
 //
 // How it works
 //   • node starts Chrome with --remote-debugging-pipe and its own profile
@@ -88,14 +88,21 @@ const CLIENT = `(() => {
 
 function onPath(cmd) {
   return (process.env.PATH || '').split(path.delimiter).some(d => {
-    try { fs.accessSync(path.join(d, cmd), fs.constants.X_OK); return true; } catch { return false; }
+    try {
+      fs.accessSync(path.join(d, cmd), fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
   });
 }
 
 function findChrome() {
-  if (process.env.CHROME_APP_BROWSER) return process.env.CHROME_APP_BROWSER;
+  if (process.env.CHROME_APP_BROWSER)
+    return process.env.CHROME_APP_BROWSER;
   const c = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find(onPath);
-  if (!c) throw new Error('No Chrome found on PATH (set CHROME_APP_BROWSER to its path)');
+  if (!c)
+    throw new Error('No Chrome found on PATH (set CHROME_APP_BROWSER to its path)');
   return c;
 }
 
@@ -119,7 +126,8 @@ class AppWindow extends EventEmitter {
 class ChromeApp extends EventEmitter {
   constructor(opts) {
     super();
-    if (!opts.origin || !opts.profileDir) throw new Error('ChromeApp needs origin and profileDir');
+    if (!opts.origin || !opts.profileDir)
+      throw new Error('ChromeApp needs origin and profileDir');
     this.opts = { handlers: {}, serve: async () => null, chromeArgs: [], ...opts };
     this.origin = opts.origin.replace(/\/+$/, '');
     this.windows = new Set();
@@ -133,8 +141,10 @@ class ChromeApp extends EventEmitter {
   // Start Chrome if it is not running (it exits by itself when its last
   // window closes, so this can happen more than once)
   _ensureChrome() {
-    if (this._cdp) return Promise.resolve();
-    if (this._starting) return this._starting;
+    if (this._cdp)
+      return Promise.resolve();
+    if (this._starting)
+      return this._starting;
     this._starting = (async () => {
       fs.mkdirSync(this.opts.profileDir, { recursive: true });
       const bin = this.opts.chrome || findChrome();
@@ -158,29 +168,36 @@ class ChromeApp extends EventEmitter {
       cdp.on('Runtime.bindingCalled', (p, sid) => this._onCall(p, sid));
       cdp.on('Target.targetDestroyed', p => this._onTargetGone(p.targetId));
       cdp.on('Target.detachedFromTarget', p => {
-        const w = this._bySession.get(p.sessionId); if (w) this._onTargetGone(w.targetId);
+        const w = this._bySession.get(p.sessionId);
+        if (w)
+          this._onTargetGone(w.targetId);
       });
       await cdp.send('Target.setDiscoverTargets', { discover: true });
-      if (this.opts.appWindows) await this._singletonReady();
+      if (this.opts.appWindows)
+        await this._singletonReady();
     })().finally(() => { this._starting = null; });
     return this._starting;
   }
 
   _onChromeGone(chrome) {
-    if (this._chrome !== chrome) return;
+    if (this._chrome !== chrome)
+      return;
     this._chrome = null;
     this._cdp = null;
-    for (const w of [...this.windows]) this._onTargetGone(w.targetId);
+    for (const w of [...this.windows])
+      this._onTargetGone(w.targetId);
   }
 
   _onTargetGone(targetId) {
     const w = this._byTarget.get(targetId);
-    if (!w) return;
+    if (!w)
+      return;
     this._byTarget.delete(targetId);
     this._bySession.delete(w.sessionId);
     this.windows.delete(w);
     w.emit('closed');
-    if (this.windows.size === 0) this.emit('idle');
+    if (this.windows.size === 0)
+      this.emit('idle');
   }
 
   // appWindows: a second "chrome --user-data-dir=<ours> --app=URL" hands its
@@ -190,7 +207,10 @@ class ChromeApp extends EventEmitter {
   async _singletonReady() {
     const sock = path.join(this.opts.profileDir, 'SingletonSocket');
     for (let i = 0; i < 100; i++) {
-      try { fs.lstatSync(sock); return; } catch {}
+      try {
+        fs.lstatSync(sock);
+        return;
+      } catch {}
       await new Promise(r => setTimeout(r, 50));
     }
   }
@@ -205,7 +225,10 @@ class ChromeApp extends EventEmitter {
     const url = `data:text/html,<title>${token}</title>`;
     const found = new Promise(resolve => {
       const check = p => {
-        if (p.targetInfo.type === 'page' && p.targetInfo.url.includes(token)) { done(); resolve(p.targetInfo.targetId); }
+        if (p.targetInfo.type === 'page' && p.targetInfo.url.includes(token)) {
+          done();
+          resolve(p.targetInfo.targetId);
+        }
       };
       const done = () => { cdp.off('Target.targetCreated', check); cdp.off('Target.targetInfoChanged', check); clearTimeout(timer); };
       const timer = setTimeout(() => { done(); resolve(null); }, 10000);
@@ -223,10 +246,13 @@ class ChromeApp extends EventEmitter {
     const cdp = this._cdp;
     const { width, height, left, top } = bounds;
     let targetId = this.opts.appWindows ? await this._createAppTarget() : null;
-    if (!targetId) ({ targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true }));
+    if (!targetId)
+      ({ targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true }));
     const want = {};
-    if (width > 0 && height > 0) Object.assign(want, { width, height });
-    if (Number.isFinite(left) && Number.isFinite(top)) Object.assign(want, { left, top });
+    if (width > 0 && height > 0)
+      Object.assign(want, { width, height });
+    if (Number.isFinite(left) && Number.isFinite(top))
+      Object.assign(want, { left, top });
     if (Object.keys(want).length) {
       try {
         const { windowId } = await cdp.send('Browser.getWindowForTarget', { targetId });
@@ -245,16 +271,22 @@ class ChromeApp extends EventEmitter {
     await cdp.send('Page.enable', {}, sessionId);
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: CLIENT }, sessionId);
     await cdp.send('Page.navigate', { url: this.origin + pathAndQuery }, sessionId);
-    try { await cdp.send('Page.bringToFront', {}, sessionId); } catch {}
+    try {
+      await cdp.send('Page.bringToFront', {}, sessionId);
+    } catch {}
     return win;
   }
 
   async _onRequest(p, sessionId) {
     const cdp = this._cdp;
     let res = null;
-    try { res = await this.opts.serve(new URL(p.request.url)); }
-    catch (e) { res = { status: 500, headers: { 'Content-Type': 'text/plain' }, body: String(e && e.stack || e) }; }
-    if (!res) res = { status: 404, headers: { 'Content-Type': 'text/plain' }, body: 'Not found' };
+    try {
+      res = await this.opts.serve(new URL(p.request.url));
+    } catch (e) {
+      res = { status: 500, headers: { 'Content-Type': 'text/plain' }, body: String(e && e.stack || e) };
+    }
+    if (!res)
+      res = { status: 404, headers: { 'Content-Type': 'text/plain' }, body: 'Not found' };
     const headers = Object.entries({ 'Cache-Control': 'no-store', ...(res.headers || {}) })
       .map(([name, value]) => ({ name, value: String(value) }));
     const body = Buffer.isBuffer(res.body) ? res.body : Buffer.from(String(res.body ?? ''));
@@ -265,17 +297,26 @@ class ChromeApp extends EventEmitter {
   }
 
   async _onCall(p, sessionId) {
-    if (p.name !== BINDING) return;
+    if (p.name !== BINDING)
+      return;
     const win = this._bySession.get(sessionId);
     let msg;
-    try { msg = JSON.parse(p.payload); } catch { return; }
+    try {
+      msg = JSON.parse(p.payload);
+    } catch {
+      return;
+    }
     let error = null, result = null;
     const h = this.opts.handlers[msg.op];
     try {
-      if (!h) throw new Error(`Unknown operation: ${msg.op}`);
+      if (!h)
+        throw new Error(`Unknown operation: ${msg.op}`);
       result = await h(msg.args || {}, win);
-    } catch (e) { error = (e && e.message) || String(e); }
-    if (!msg.id || !this._cdp) return;   // post(): no reply wanted
+    } catch (e) {
+      error = (e && e.message) || String(e);
+    }
+    if (!msg.id || !this._cdp)
+      return;   // post(): no reply wanted
     await this._cdp.send('Runtime.evaluate', {
       expression: `chromeApp._reply(${msg.id}, ${JSON.stringify(error)}, ${JSON.stringify(result ?? null)})`,
       contextId: p.executionContextId,
@@ -286,12 +327,19 @@ class ChromeApp extends EventEmitter {
   // can be removed safely afterwards)
   async close() {
     const chrome = this._chrome;
-    if (!chrome) return;
+    if (!chrome)
+      return;
     const exited = chrome.exitCode !== null || chrome.signalCode !== null
       ? Promise.resolve()
       : new Promise(r => chrome.once('exit', r));
-    try { await this._cdp.send('Browser.close'); } catch {}
-    const timer = setTimeout(() => { try { chrome.kill('SIGKILL'); } catch {} }, 5000);
+    try {
+      await this._cdp.send('Browser.close');
+    } catch {}
+    const timer = setTimeout(() => {
+      try {
+        chrome.kill('SIGKILL');
+      } catch {}
+    }, 5000);
     await exited;
     clearTimeout(timer);
   }
@@ -310,9 +358,17 @@ class ChromeApp extends EventEmitter {
       const fine = req.method === 'GET' && okHosts.has(hostname) &&
                    req.headers['sec-fetch-mode'] === 'navigate' &&
                    req.headers['sec-fetch-user'] === '?1';
-      if (!fine) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Forbidden'); }
-      try { await onOpen(new URL(req.url, `http://${req.headers.host}`)); res.writeHead(204); }
-      catch (e) { res.writeHead(400, { 'Content-Type': 'text/plain' }); res.write(String(e.message || e)); }
+      if (!fine) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        return res.end('Forbidden');
+      }
+      try {
+        await onOpen(new URL(req.url, `http://${req.headers.host}`));
+        res.writeHead(204);
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.write(String(e.message || e));
+      }
       res.end();
     });
     return new Promise((resolve, reject) => {

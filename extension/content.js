@@ -10,11 +10,14 @@
 // Ctrl/Shift/middle clicks are taken over too (they would otherwise go to
 // xdg-open as well).
 function onClick(e) {
-  if (e.defaultPrevented || (e.button !== 0 && e.button !== 1)) return;
+  if (e.defaultPrevented || (e.button !== 0 && e.button !== 1))
+    return;
   const a = e.target instanceof Element && e.target.closest('a[href]');
-  if (!a) return;
+  if (!a)
+    return;
   const href = a.getAttribute('href');
-  if (!/^(?:text-editor|web\+tedit):/i.test(href)) return;
+  if (!/^(?:text-editor|web\+tedit):/i.test(href))
+    return;
   e.preventDefault();
   e.stopPropagation();
   chrome.runtime.sendMessage({ link: href });

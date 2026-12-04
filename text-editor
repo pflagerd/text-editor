@@ -3,49 +3,49 @@
 // text-editor launcher: a small FeatherPad-style plain-text editor in a
 // Chrome window, driven by node (no HTTP server, no npm dependencies).
 //
-//   ./launch [FILE]                    Edit FILE in a Chrome window. FILE need
-//                                      not exist yet: it is created on the
-//                                      first save. With a directory, or with
-//                                      nothing (the current directory), opens
-//                                      an empty, untitled file whose Save As
-//                                      starts in that directory.
-//   ./launch --view FILE               Show FILE read-only (line numbers,
-//                                      highlighting, find; no editing).
-//   ./launch --url URL [--base DIR]    Open what a text-editor: link names
-//                                      (this is what the link handler runs):
-//                                        text-editor:///abs/path/file.py
-//                                        text-editor:rel/path/file.py  (relative
-//                                          to --base, default: the directory
-//                                          that contains this checkout)
-//                                        text-editor:rel/dir/  (an untitled
-//                                          file that saves into rel/dir/)
-//                                        ...?view  read-only
-//   ./launch --install-url-handler [BASE]
-//                                      Register this checkout as the handler
-//                                      for text-editor: links (a .desktop file
-//                                      in ~/.local/share/applications, a small
-//                                      script in ~/.local/bin and a line in
-//                                      ~/.config/mimeapps.list). BASE is what
-//                                      relative links are relative to
-//                                      (default: the directory that contains
-//                                      this checkout).
-//   ./launch --uninstall-url-handler   Undo that.
-//   ./launch --install-extension       Set up opening text-editor: and
-//                                      web+tedit: links as tabs in your
-//                                      everyday Chrome: writes Chrome's native
-//                                      messaging host file (no root) and
-//                                      extension/app.html, then tells you how
-//                                      to load extension/ once with "Load
-//                                      unpacked".
-//   ./launch --uninstall-extension     Undo that (remove the extension in
-//                                      chrome://extensions yourself).
+//   ./text-editor [FILE]                    Edit FILE in a Chrome window. FILE need
+//                                           not exist yet: it is created on the
+//                                           first save. With a directory, or with
+//                                           nothing (the current directory), opens
+//                                           an empty, untitled file whose Save As
+//                                           starts in that directory.
+//   ./text-editor --view FILE               Show FILE read-only (line numbers,
+//                                           highlighting, find; no editing).
+//   ./text-editor --url URL [--base DIR]    Open what a text-editor: link names
+//                                           (this is what the link handler runs):
+//                                             text-editor:///abs/path/file.py
+//                                             text-editor:rel/path/file.py  (relative
+//                                               to --base, default: the directory
+//                                               that contains this checkout)
+//                                             text-editor:rel/dir/  (an untitled
+//                                               file that saves into rel/dir/)
+//                                             ...?view  read-only
+//   ./text-editor --install-url-handler [BASE]
+//                                           Register this checkout as the handler
+//                                           for text-editor: links (a .desktop file
+//                                           in ~/.local/share/applications, a small
+//                                           script in ~/.local/bin and a line in
+//                                           ~/.config/mimeapps.list). BASE is what
+//                                           relative links are relative to
+//                                           (default: the directory that contains
+//                                           this checkout).
+//   ./text-editor --uninstall-url-handler   Undo that.
+//   ./text-editor --install-extension       Set up opening text-editor: and
+//                                           web+tedit: links as tabs in your
+//                                           everyday Chrome: writes Chrome's native
+//                                           messaging host file (no root) and
+//                                           extension/app.html, then tells you how
+//                                           to load extension/ once with "Load
+//                                           unpacked".
+//   ./text-editor --uninstall-extension     Undo that (remove the extension in
+//                                           chrome://extensions yourself).
 //
 // Tab or window: once the extension is installed and Chrome is running, a
 // link opens as a tab in Chrome; add ?window to the link
 // (text-editor:some/file.py?window) for a separate window instead. Without
 // the extension, links always open a separate window.
 //
-// One window-mode instance runs at a time: a second launch (or link) hands
+// One window-mode instance runs at a time: a second run (or link) hands
 // its file to the running one over a Unix socket in $XDG_RUNTIME_DIR, which
 // opens it as a tab in the window used last (as FeatherPad does). All
 // windows share one Chrome, and are Chrome "app" windows: no address bar or
@@ -82,21 +82,40 @@ function die(msg) { console.error(`❌  ${msg}`); process.exit(1); }
 function parseArgs(argv) {
   const o = { target: null, url: null, view: false, base: null, install: false, uninstall: false,
               installExt: false, uninstallExt: false };
-  const value = (i, name) => { if (i >= argv.length) die(`${name} needs a value`); return argv[i]; };
+  const value = (i, name) => {
+    if (i >= argv.length)
+      die(`${name} needs a value`);
+    return argv[i];
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--url') o.url = value(++i, a);
-    else if (a === '--view') o.view = true;
-    else if (a === '--base') o.base = value(++i, a);
-    else if (a === '--install-url-handler') o.install = true;
-    else if (a === '--uninstall-url-handler') o.uninstall = true;
-    else if (a === '--install-extension') o.installExt = true;
-    else if (a === '--uninstall-extension') o.uninstallExt = true;
-    else if (a === '-h' || a === '--help') { printHelp(); process.exit(0); }
-    else if (a === '--') { o.target = argv[i + 1] ?? null; break; }
-    else if (a.startsWith('-')) die(`Unknown option: ${a} (see --help)`);
-    else if (o.target === null) o.target = a;
-    else die(`Only one file may be given (got '${o.target}' and '${a}')`);
+    if (a === '--url') {
+      o.url = value(++i, a);
+    } else if (a === '--view') {
+      o.view = true;
+    } else if (a === '--base') {
+      o.base = value(++i, a);
+    } else if (a === '--install-url-handler') {
+      o.install = true;
+    } else if (a === '--uninstall-url-handler') {
+      o.uninstall = true;
+    } else if (a === '--install-extension') {
+      o.installExt = true;
+    } else if (a === '--uninstall-extension') {
+      o.uninstallExt = true;
+    } else if (a === '-h' || a === '--help') {
+      printHelp();
+      process.exit(0);
+    } else if (a === '--') {
+      o.target = argv[i + 1] ?? null;
+      break;
+    } else if (a.startsWith('-')) {
+      die(`Unknown option: ${a} (see --help)`);
+    } else if (o.target === null) {
+      o.target = a;
+    } else {
+      die(`Only one file may be given (got '${o.target}' and '${a}')`);
+    }
   }
   return o;
 }
@@ -105,7 +124,8 @@ function printHelp() {
   // The comment block at the top of this file is the help text
   const body = [];
   for (const line of fs.readFileSync(__filename, 'utf8').split('\n').slice(2)) {
-    if (!line.startsWith('//')) break;
+    if (!line.startsWith('//'))
+      break;
     body.push(line.replace(/^\/\/ ?/, ''));
   }
   console.log(body.join('\n'));
@@ -116,7 +136,8 @@ function printHelp() {
 // { file } (it may not exist yet). Paths are absolute.
 function targetOf(p) {
   const st = fs.statSync(p, { throwIfNoEntry: false });
-  if (st && st.isDirectory()) return { dir: fs.realpathSync(p) };
+  if (st && st.isDirectory())
+    return { dir: fs.realpathSync(p) };
   // Resolve symlinks in the directory part only, so a new file still works
   const dir = path.dirname(p);
   const realDir = fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? fs.realpathSync(dir) : dir;
@@ -128,11 +149,17 @@ function targetOf(p) {
 // query (?window) and fragment are not part of the path.
 function pathFromLink(link, base) {
   const m = SCHEME_RE.exec(link);
-  if (!m) throw new Error(`Not a ${SCHEME}: link: ${link}`);
+  if (!m)
+    throw new Error(`Not a ${SCHEME}: link: ${link}`);
   let rest = m[1].split(/[?#]/)[0];
-  if (rest.startsWith('//')) rest = rest.slice(2);
+  if (rest.startsWith('//'))
+    rest = rest.slice(2);
   let p;
-  try { p = decodeURIComponent(rest); } catch { throw new Error(`Badly encoded link: ${link}`); }
+  try {
+    p = decodeURIComponent(rest);
+  } catch {
+    throw new Error(`Badly encoded link: ${link}`);
+  }
   return path.resolve(base, p || '.');
 }
 
@@ -145,7 +172,8 @@ function linkFor(t) {
 // The target a link names
 function targetOfLink(link, base) {
   const t = targetOf(pathFromLink(link, base));
-  if (VIEW_RE.test(link)) t.view = true;
+  if (VIEW_RE.test(link))
+    t.view = true;
   return t;
 }
 
@@ -159,20 +187,24 @@ function savedBounds() {
   try {
     const w = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')).window || {};
     return { width: w.w, height: w.h, left: w.x, top: w.y };
-  } catch { return { width: 1000, height: 800 }; }
+  } catch {
+    return { width: 1000, height: 800 };
+  }
 }
 
 // ── The page, and the files it loads ─────────────────────────────────────────
 // Files the page may load, besides index.html
 function isAsset(rel) {
-  return rel === 'app.js' || rel === 'style.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel) && !rel.includes('..');
+  return rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || rel === 'splitter.js' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel) && !rel.includes('..');
 }
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 async function serve(url) {
-  if (url.pathname === '/') return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: fs.readFileSync(INDEX) };
+  if (url.pathname === '/')
+    return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: fs.readFileSync(INDEX) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!isAsset(rel)) return null;
+  if (!isAsset(rel))
+    return null;
   return { headers: { 'Content-Type': TYPES[path.extname(rel)] }, body: fs.readFileSync(path.join(HERE, rel)) };
 }
 
@@ -183,7 +215,8 @@ async function serve(url) {
 function writeAppHtml() {
   let html = fs.readFileSync(INDEX, 'utf8');
   const read = rel => {
-    if (!isAsset(rel)) die(`index.html loads ${rel}, which launch does not know about`);
+    if (!isAsset(rel))
+      die(`index.html loads ${rel}, which text-editor (the launcher) does not know about`);
     return fs.readFileSync(path.join(HERE, rel), 'utf8');
   };
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, rel) =>
@@ -192,7 +225,8 @@ function writeAppHtml() {
     `<script>/* ${rel} */\n${read(rel).replace(/<\/(script)/gi, '<\\/$1')}\n</script>`);
   const shim = '<script src="app-shim.js"></script>';
   const i = html.search(/<script[\s>]/i);
-  if (i === -1) die('index.html has no <script>');
+  if (i === -1)
+    die('index.html has no <script>');
   fs.writeFileSync(path.join(EXT_DIR, 'app.html'), html.slice(0, i) + shim + '\n' + html.slice(i));
 }
 
@@ -202,7 +236,7 @@ function shQuote(a) { return "'" + a.replace(/'/g, "'\\''") + "'"; }
 
 const APPS_DIR = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'applications');
 const DESKTOP  = `${NAME}-url-handler.desktop`;
-// The .desktop file runs this small script rather than launch itself: some
+// The .desktop file runs this small script rather than the text-editor launcher itself: some
 // xdg-open versions split Exec= at spaces and ignore its quoting, and this
 // checkout's path may contain spaces.
 const WRAPPER  = path.join(os.homedir(), '.local', 'bin', `${NAME}-url-handler`);
@@ -215,13 +249,14 @@ function run(cmd, args) {
 }
 
 function installUrlHandler(base) {
-  if (/[\s"'\\$`%]/.test(WRAPPER)) die(`Your home directory's path has characters a .desktop Exec= line cannot hold: ${WRAPPER}`);
+  if (/[\s"'\\$`%]/.test(WRAPPER))
+    die(`Your home directory's path has characters a .desktop Exec= line cannot hold: ${WRAPPER}`);
   fs.mkdirSync(APPS_DIR, { recursive: true });
   fs.mkdirSync(path.dirname(WRAPPER), { recursive: true });
   fs.writeFileSync(WRAPPER, [
     '#!/bin/sh',
-    `# Written by ${NAME}/launch --install-url-handler`,
-    `exec ${shQuote(path.join(HERE, 'launch'))} --base ${shQuote(base)} --url "$1"`,
+    `# Written by ${NAME}/text-editor --install-url-handler`,
+    `exec ${shQuote(path.join(HERE, 'text-editor'))} --base ${shQuote(base)} --url "$1"`,
     '',
   ].join('\n'), { mode: 0o755 });
   fs.writeFileSync(path.join(APPS_DIR, DESKTOP), [
@@ -236,7 +271,7 @@ function installUrlHandler(base) {
   ].join('\n'));
   run('update-desktop-database', [APPS_DIR]);     // optional; refreshes the cache
   setMimeappsDefault();
-  console.log(`✔  ${SCHEME}: links now run ${path.join(HERE, 'launch')}`);
+  console.log(`✔  ${SCHEME}: links now run ${path.join(HERE, 'text-editor')}`);
   console.log(`   Relative links are relative to ${base}`);
   console.log(`   Try: xdg-open '${SCHEME}:///tmp/hello.txt'`);
 }
@@ -249,14 +284,20 @@ function installUrlHandler(base) {
 function setMimeappsDefault() {
   const entry = `${MIME_KEY}=${DESKTOP}`;
   let lines = [];
-  try { lines = fs.readFileSync(MIMEAPPS, 'utf8').split('\n'); } catch {}
+  try {
+    lines = fs.readFileSync(MIMEAPPS, 'utf8').split('\n');
+  } catch {}
   let section = null, inserted = false;
   const out = [];
   const trimEnd = () => { while (out.length && out[out.length - 1].trim() === '') out.pop(); };
   for (const line of lines) {
     const head = /^\s*\[(.*)\]\s*$/.exec(line);
     if (head) {
-      if (section === 'Default Applications' && !inserted) { trimEnd(); out.push(entry, ''); inserted = true; }
+      if (section === 'Default Applications' && !inserted) {
+        trimEnd();
+        out.push(entry, '');
+        inserted = true;
+      }
       section = head[1];
     } else if (section === 'Default Applications' && line.trim().startsWith(`${MIME_KEY}=`)) {
       continue;   // replaced
@@ -265,7 +306,11 @@ function setMimeappsDefault() {
   }
   if (!inserted) {
     trimEnd();
-    if (section !== 'Default Applications') { if (out.length) out.push(''); out.push('[Default Applications]'); }
+    if (section !== 'Default Applications') {
+      if (out.length)
+        out.push('');
+      out.push('[Default Applications]');
+    }
     out.push(entry, '');
   }
   fs.mkdirSync(path.dirname(MIMEAPPS), { recursive: true });
@@ -279,14 +324,25 @@ function removeMimeappsEntries() {
   const changed = [];
   for (const f of [MIMEAPPS, path.join(APPS_DIR, 'mimeapps.list')]) {
     let text;
-    try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    try {
+      text = fs.readFileSync(f, 'utf8');
+    } catch {
+      continue;
+    }
     const kept = [];
     for (const line of text.split('\n')) {
-      if (!line.trim().startsWith(`${MIME_KEY}=`)) { kept.push(line); continue; }
+      if (!line.trim().startsWith(`${MIME_KEY}=`)) {
+        kept.push(line);
+        continue;
+      }
       const others = line.trim().slice(MIME_KEY.length + 1).split(';').filter(d => d && d !== DESKTOP);
-      if (others.length) kept.push(`${MIME_KEY}=${others.join(';')};`);
+      if (others.length)
+        kept.push(`${MIME_KEY}=${others.join(';')};`);
     }
-    if (kept.join('\n') !== text) { fs.writeFileSync(f, kept.join('\n')); changed.push(f); }
+    if (kept.join('\n') !== text) {
+      fs.writeFileSync(f, kept.join('\n'));
+      changed.push(f);
+    }
   }
   return changed;
 }
@@ -294,13 +350,19 @@ function removeMimeappsEntries() {
 function uninstallUrlHandler() {
   const removed = [];
   for (const f of [path.join(APPS_DIR, DESKTOP), WRAPPER]) {
-    try { fs.rmSync(f); removed.push(f); } catch {}
+    try {
+      fs.rmSync(f);
+      removed.push(f);
+    } catch {}
   }
   const edited = removeMimeappsEntries();
   run('update-desktop-database', [APPS_DIR]);
-  for (const f of removed) console.log(`✔  Removed ${f}`);
-  for (const f of edited)  console.log(`✔  Removed the ${SCHEME}: entry from ${f}`);
-  if (!removed.length && !edited.length) console.log('Nothing to remove: the link handler was not installed.');
+  for (const f of removed)
+    console.log(`✔  Removed ${f}`);
+  for (const f of edited)
+    console.log(`✔  Removed the ${SCHEME}: entry from ${f}`);
+  if (!removed.length && !edited.length)
+    console.log('Nothing to remove: the link handler was not installed.');
 }
 
 // ── One instance: hand files to the running one ─────────────────────────────
@@ -321,16 +383,16 @@ function handOff(sock, msg) {
   });
 }
 
-// Start another launch for a target, in a separate window, detached
+// Start another text-editor process for a target, in a separate window, detached
 function spawnWindow(t) {
-  require('child_process').spawn(process.execPath, [path.join(HERE, 'launch'), ...(t.view ? ['--view'] : []), t.file || t.dir],
+  require('child_process').spawn(process.execPath, [path.join(HERE, 'text-editor'), ...(t.view ? ['--view'] : []), t.file || t.dir],
     { detached: true, stdio: 'ignore' }).unref();
 }
 
 // ── Tabs in your everyday Chrome (extension/ + native messaging) ─────────────
-// The extension (extension/) runs launch as its native messaging host. Its
+// The extension (extension/) runs this launcher as its native messaging host. Its
 // background worker keeps one host process as the "listener", which takes
-// links from launch --url over TABS_SOCK and passes them to the extension;
+// links from text-editor --url over TABS_SOCK and passes them to the extension;
 // each tab runs its own host process (role "api") for its file operations.
 const EXT_DIR   = path.join(HERE, 'extension');
 const HOST_NAME = 'pflagerd_text_editor';
@@ -356,14 +418,15 @@ function installExtension() {
   const manifest = JSON.stringify({
     name: HOST_NAME,
     description: `${NAME} (opens ${SCHEME}: links as tabs)`,
-    path: path.join(HERE, 'launch'),
+    path: path.join(HERE, 'text-editor'),
     type: 'stdio',
     allowed_origins: [`chrome-extension://${id}/`],
   }, null, 2) + '\n';
   const written = [];
   for (const dir of HOST_DIRS) {
     // Chromium's only if Chromium has been used; Chrome's always
-    if (dir.includes('chromium') && !fs.existsSync(path.dirname(dir))) continue;
+    if (dir.includes('chromium') && !fs.existsSync(path.dirname(dir)))
+      continue;
     fs.mkdirSync(dir, { recursive: true });
     const f = path.join(dir, `${HOST_NAME}.json`);
     fs.writeFileSync(f, manifest);
@@ -385,9 +448,14 @@ function installExtension() {
 function uninstallExtension() {
   for (const dir of HOST_DIRS) {
     const f = path.join(dir, `${HOST_NAME}.json`);
-    try { fs.rmSync(f); console.log(`✔  Removed ${f}`); } catch {}
+    try {
+      fs.rmSync(f);
+      console.log(`✔  Removed ${f}`);
+    } catch {}
   }
-  try { fs.rmSync(path.join(EXT_DIR, 'app.html')); } catch {}
+  try {
+    fs.rmSync(path.join(EXT_DIR, 'app.html'));
+  } catch {}
   console.log(`Now remove "${NAME}" in chrome://extensions.`);
 }
 
@@ -399,42 +467,66 @@ function runNativeHost(defaultBase) {
 
   const host = nativeHost({
     onClose: () => {
-      if (win) win.emit('closed');
-      if (server) { server.close(); try { fs.unlinkSync(TABS_SOCK); } catch {} }
+      if (win)
+        win.emit('closed');
+      if (server) {
+        server.close();
+        try {
+          fs.unlinkSync(TABS_SOCK);
+        } catch {}
+      }
       process.exit(0);
     },
     onMessage: async msg => {
       if (role === null) {
         role = msg.role;
-        if (role === 'listener') return startListener();
-        if (role === 'api') return startApi(msg.query || '');
+        if (role === 'listener')
+          return startListener();
+        if (role === 'api')
+          return startApi(msg.query || '');
         return process.exit(1);
       }
       if (role === 'listener' && typeof msg.window === 'string') {
         // A link with ?window: a separate window, as from the desktop
-        try { spawnWindow(targetOfLink(msg.window, defaultBase)); } catch (e) { console.error(e.message); }
+        try {
+          spawnWindow(targetOfLink(msg.window, defaultBase));
+        } catch (e) {
+          console.error(e.message);
+        }
         return;
       }
       if (role === 'api' && typeof msg.op === 'string') {
         let error = null, result = null;
         try {
-          if (!Object.hasOwn(api, msg.op)) throw new Error(`Unknown operation: ${msg.op}`);
+          if (!Object.hasOwn(api, msg.op))
+            throw new Error(`Unknown operation: ${msg.op}`);
           result = await api[msg.op](msg.args || {}, win);
-        } catch (e) { error = (e && e.message) || String(e); }
-        if (msg.id) host.send({ id: msg.id, error, result: result ?? null });
+        } catch (e) {
+          error = (e && e.message) || String(e);
+        }
+        if (msg.id)
+          host.send({ id: msg.id, error, result: result ?? null });
       }
     },
   });
 
-  // Pass links from launch --url (and from tabs' "open" calls) to the extension
+  // Pass links from text-editor --url (and from tabs' "open" calls) to the extension
   function startListener() {
     server = net.createServer(c => {
       let buf = '';
       c.on('data', d => {
         buf += d;
-        const nl = buf.indexOf('\n'); if (nl === -1) return;
+        const nl = buf.indexOf('\n');
+        if (nl === -1)
+          return;
         let ok = false;
-        try { const { link } = JSON.parse(buf.slice(0, nl)); if (typeof link === 'string') { host.send({ link }); ok = true; } } catch {}
+        try {
+          const { link } = JSON.parse(buf.slice(0, nl));
+          if (typeof link === 'string') {
+            host.send({ link });
+            ok = true;
+          }
+        } catch {}
         c.end(ok ? 'ok\n' : 'error\n');
       });
       c.on('error', () => {});
@@ -444,7 +536,12 @@ function runNativeHost(defaultBase) {
       server.listen(TABS_SOCK, () => { server.off('error', reject); resolve(); });
     });
     // A newer listener (another Chrome profile, or a restart) takes over
-    listen().catch(() => { try { fs.unlinkSync(TABS_SOCK); } catch {} return listen(); })
+    listen().catch(() => {
+      try {
+        fs.unlinkSync(TABS_SOCK);
+      } catch {}
+      return listen();
+    })
       .catch(e => { console.error(`listener: ${e.message}`); process.exit(1); });
   }
 
@@ -453,15 +550,22 @@ function runNativeHost(defaultBase) {
     const q = new URLSearchParams(query);
     let t;
     try {
-      if (q.get('link')) t = targetOfLink(q.get('link'), defaultBase);
-      else if (q.get('file')) t = targetOf(path.resolve(q.get('file')));
-      else t = { dir: q.get('dir') || os.homedir() };
-      if (q.has('view')) t.view = true;
-    } catch (e) { return host.send({ fatal: e.message }); }
+      if (q.get('link'))
+        t = targetOfLink(q.get('link'), defaultBase);
+      else if (q.get('file'))
+        t = targetOf(path.resolve(q.get('file')));
+      else
+        t = { dir: q.get('dir') || os.homedir() };
+      if (q.has('view'))
+        t.view = true;
+    } catch (e) {
+      return host.send({ fatal: e.message });
+    }
     api = makeApi({
       // Another tab: through the listener, else a separate window
       openOther: async t2 => {
-        if (await handOff(TABS_SOCK, { link: linkFor(t2) })) return { tab: true };
+        if (await handOff(TABS_SOCK, { link: linkFor(t2) }))
+          return { tab: true };
         spawnWindow(t2);
         return { window: true };
       },
@@ -475,23 +579,31 @@ function runNativeHost(defaultBase) {
 // ── Main ─────────────────────────────────────────────────────────────────────
 (async () => {
   const defaultBase = path.dirname(HERE);   // the directory that contains this checkout
-  if (require(path.join(HERE, 'native-messaging.js')).isNativeHostLaunch()) return runNativeHost(defaultBase);
+  if (require(path.join(HERE, 'native-messaging.js')).isNativeHostLaunch())
+    return runNativeHost(defaultBase);
   const opt = parseArgs(process.argv.slice(2));
 
-  if (opt.installExt) return installExtension();
-  if (opt.uninstallExt) return uninstallExtension();
-  if (opt.uninstall) return uninstallUrlHandler();
+  if (opt.installExt)
+    return installExtension();
+  if (opt.uninstallExt)
+    return uninstallExtension();
+  if (opt.uninstall)
+    return uninstallUrlHandler();
   if (opt.install) {
     const base = opt.target === null ? defaultBase : opt.target;
-    if (!fs.statSync(base, { throwIfNoEntry: false })?.isDirectory()) die(`Not a directory: ${base}`);
+    if (!fs.statSync(base, { throwIfNoEntry: false })?.isDirectory())
+      die(`Not a directory: ${base}`);
     return installUrlHandler(fs.realpathSync(base));
   }
 
   let target;
   try {
-    if (opt.url !== null) target = targetOfLink(opt.url, opt.base ?? defaultBase);
-    else target = targetOf(path.resolve(opt.target ?? '.'));
-    if (opt.view) target.view = true;
+    if (opt.url !== null)
+      target = targetOfLink(opt.url, opt.base ?? defaultBase);
+    else
+      target = targetOf(path.resolve(opt.target ?? '.'));
+    if (opt.view)
+      target.view = true;
   } catch (e) {
     // From a link there is no terminal to read this; tell the desktop too
     run('notify-send', [NAME, e.message]);
@@ -521,7 +633,10 @@ function runNativeHost(defaultBase) {
   const openWindow = async t => {
     const win = await app.open('/' + queryFor(t), savedBounds());
     lastWin = win;
-    win.on('closed', () => { if (lastWin === win) lastWin = [...app.windows].pop() || null; });
+    win.on('closed', () => {
+      if (lastWin === win)
+        lastWin = [...app.windows].pop() || null;
+    });
     // Let the Edit menu's Cut/Copy/Paste use the clipboard
     app._cdp.send('Browser.grantPermissions', { origin: ORIGIN, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
     return win;
@@ -542,8 +657,14 @@ function runNativeHost(defaultBase) {
     handlers: {
       ...makeApi({ openOther: openTarget }),
       // The page got focus: it is where the next file opens
-      focused: async (args, win) => { if (win) lastWin = win; },
-      closeWindow: async (args, win) => { if (win) await win.close(); },
+      focused: async (args, win) => {
+        if (win)
+          lastWin = win;
+      },
+      closeWindow: async (args, win) => {
+        if (win)
+          await win.close();
+      },
     },
     serve,
   });
@@ -556,14 +677,17 @@ function runNativeHost(defaultBase) {
     c.on('data', async d => {
       buf += d;
       const nl = buf.indexOf('\n');
-      if (nl === -1) return;
+      if (nl === -1)
+        return;
       let ok = false;
       try {
         const { open } = JSON.parse(buf.slice(0, nl));
         console.log(`  open : ${open.file || open.dir}`);
         await openTarget({ file: open.file, dir: open.dir, view: !!open.view });
         ok = true;
-      } catch (e) { console.error(`  open failed: ${e.message}`); }
+      } catch (e) {
+        console.error(`  open failed: ${e.message}`);
+      }
       c.end(ok ? 'ok\n' : 'error\n');
     });
     c.on('error', () => {});
@@ -575,22 +699,34 @@ function runNativeHost(defaultBase) {
   try {
     await listen();
   } catch (e) {
-    if (e.code !== 'EADDRINUSE') die(e.message);
-    if (await handOff(SOCK, { open: target })) return;   // lost a race to another launch
-    try { fs.unlinkSync(SOCK); } catch {}
-    try { await listen(); } catch (e2) { die(`Cannot listen on ${SOCK}: ${e2.message}`); }
+    if (e.code !== 'EADDRINUSE')
+      die(e.message);
+    if (await handOff(SOCK, { open: target }))
+      return;   // lost a race to another text-editor
+    try {
+      fs.unlinkSync(SOCK);
+    } catch {}
+    try {
+      await listen();
+    } catch (e2) {
+      die(`Cannot listen on ${SOCK}: ${e2.message}`);
+    }
   }
 
   let stopping = false;
   const stop = async () => {
-    if (stopping) return;
+    if (stopping)
+      return;
     stopping = true;
     server.close();
-    try { fs.unlinkSync(SOCK); } catch {}
+    try {
+      fs.unlinkSync(SOCK);
+    } catch {}
     await app.close();
     process.exit(0);
   };
-  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, stop);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.on(sig, stop);
   app.on('idle', stop);    // the last window closed
 
   console.log(`📝 ${NAME}: ${target.file || target.dir}`);

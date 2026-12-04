@@ -4,7 +4,7 @@
 //   • a web+tedit: link anywhere: Chrome itself opens tab.html?link=... once
 //     setup.html has registered the handler (no code here);
 //   • content.js: a click on a text-editor: link in one of your pages.
-//   • the native host (role "listener"): launch --url, run by the desktop's
+//   • the native host (role "listener"): text-editor --url, run by the desktop's
 //     text-editor: link handler from outside this browser, hands the
 //     link over a Unix socket and the host forwards it here.
 // Either way the link is opened as a tab (tab.html?link=...), unless it asks
@@ -21,15 +21,18 @@ const wantsWindow = link => /[?&]window(=|&|#|$)/.test(link);
 
 function openLink(link) {
   if (wantsWindow(link)) {
-    if (port) port.postMessage({ window: link });
-    else console.error('native host not connected; cannot open a window for', link);
+    if (port)
+      port.postMessage({ window: link });
+    else
+      console.error('native host not connected; cannot open a window for', link);
     return;
   }
   chrome.tabs.create({ url: chrome.runtime.getURL('tab.html') + '?link=' + encodeURIComponent(link) });
 }
 
 function connect() {
-  if (port) return;
+  if (port)
+    return;
   try {
     port = chrome.runtime.connectNative(HOST);
   } catch (e) {
@@ -40,10 +43,11 @@ function connect() {
   }
   port.onMessage.addListener(msg => {
     retryMs = 1000;
-    if (msg && typeof msg.link === 'string') openLink(msg.link);
+    if (msg && typeof msg.link === 'string')
+      openLink(msg.link);
   });
   port.onDisconnect.addListener(() => {
-    // e.g. the host is not installed yet, or launch was updated and exited
+    // e.g. the host is not installed yet, or text-editor was updated and exited
     console.warn('native host disconnected:', chrome.runtime.lastError && chrome.runtime.lastError.message);
     port = null;
     setTimeout(connect, retryMs);
@@ -53,12 +57,14 @@ function connect() {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (sender.id === chrome.runtime.id && msg && typeof msg.link === 'string') openLink(msg.link);
+  if (sender.id === chrome.runtime.id && msg && typeof msg.link === 'string')
+    openLink(msg.link);
 });
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(details => {
   connect();
   // First install: offer to handle web+tedit: links (needs a page, not a worker)
-  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') });
+  if (details.reason === 'install')
+    chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') });
 });
 connect();

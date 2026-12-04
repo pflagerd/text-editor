@@ -1,7 +1,7 @@
 #!/usr/bin/node
 'use strict';
 // End-to-end check of the editor in window mode: starts Chrome through
-// chrome-app.js (app windows) with api.js answering the page, as launch
+// chrome-app.js (app windows) with api.js answering the page, as the text-editor launcher
 // does, drives the page over the same DevTools pipe, and checks what lands
 // on disk.
 //
@@ -29,18 +29,21 @@ fs.writeFileSync(pyPath, 'import unittest\n\n\nclass Problem:\n    def solve(sel
 fs.writeFileSync(path.join(work, 'crlf.txt'), 'one\r\ntwo\r\n');
 fs.writeFileSync(path.join(work, 'other.txt'), 'other\n');
 
-// Same answers as launch's serve()
+// Same answers as the launcher's serve()
 const serve = async url => {
-  if (url.pathname === '/') return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
+  if (url.pathname === '/')
+    return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!(rel === 'app.js' || rel === 'style.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel))) return null;
+  if (!(rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || rel === 'splitter.js' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
+    return null;
   return { headers: { 'Content-Type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }, body: fs.readFileSync(path.join(ROOT, rel)) };
 };
 
 let failures = 0;
 function check(what, ok, detail = '') {
   console.log(`${ok ? '✔' : '✘'} ${what}${ok ? '' : `  (${detail})`}`);
-  if (!ok) failures++;
+  if (!ok)
+    failures++;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -65,12 +68,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const win = await app.open('/' + q(t), { width: 1000, height: 760 });
     const ev = async expr => {
       const r = await cdp().send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, win.sessionId);
-      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      if (r.exceptionDetails)
+        throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
       return r.result.value;
     };
     const until = async (expr, ms = 5000) => {
       const end = Date.now() + ms;
-      while (Date.now() < end) { try { if (await ev(expr)) return true; } catch {} await sleep(50); }
+      while (Date.now() < end) {
+        try {
+          if (await ev(expr))
+            return true;
+        } catch {}
+        await sleep(50);
+      }
       return false;
     };
     const CODES = { Enter: 13, Escape: 27, F1: 112, F3: 114, Tab: 9, Left: 37, Up: 38, Right: 39, Down: 40, '=': 187, '-': 189 };
@@ -86,7 +96,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const type = text => cdp().send('Input.insertText', { text }, win.sessionId);
     const click = async sel => {
       const r = await ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-      for (const type of ['mousePressed', 'mouseReleased']) await cdp().send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }, win.sessionId);
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await cdp().send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }, win.sessionId);
     };
     const shot = async name => {
       const s = await cdp().send('Page.captureScreenshot', { format: 'png' }, win.sessionId);
@@ -106,8 +117,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('window title is the file name', await p.ev('document.title') === 'problem.py', await p.ev('document.title'));
   check('one tab, named after the file', await tabs(p) === 'problem.py', await tabs(p));
   check('menu bar: File Edit Options Search Help', await p.ev('[...document.querySelectorAll("#menubar .mb")].map(b => b.textContent).join(" ")') === 'File Edit Options Search Help');
-  check('tool bar has FeatherPad\'s buttons', await p.ev('[...document.querySelectorAll("#toolbar button:not([hidden])")].map(b => b.dataset.cmd).join(",")') ===
-    'new,open,save,undo,redo,reload,find,replace,jump,sidePane,session');
+  check('tool bar has FeatherPad\'s buttons, plus the theme button', await p.ev('[...document.querySelectorAll("#toolbar button:not([hidden])")].map(b => b.dataset.cmd).join(",")') ===
+    'new,open,save,undo,redo,reload,find,replace,jump,sidePane,session,theme');
   check('syntax is Python, and highlighted', await p.ev('cur.language') === 'Python' && await p.until('document.querySelector(".cm-keyword")'));
   check('status bar: Encoding UTF-8, Lines 7, Words 11',
     await p.until('$("st-enc").textContent === "UTF-8" && $("st-lines").textContent === "7" && $("st-words").textContent === "11"'),
@@ -210,7 +221,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.key('F1');
   check('F1: last active tab', await p.ev('cur.path') === pyPath);
   await p.win.send('open', { file: path.join(work, 'other.txt') });
-  check('a file from another launch or a link opens as a tab here', await p.until('cur.path.endsWith("other.txt")') && await tabs(p) === 'problem.py|problem.py|other.txt', await tabs(p));
+  check('a file from another run of the launcher or a link opens as a tab here', await p.until('cur.path.endsWith("other.txt")') && await tabs(p) === 'problem.py|problem.py|other.txt', await tabs(p));
   await p.ev('cm.replaceRange("!", {line: 0, ch: 0})');
   await p.key('q', { ctrl: true, shift: true });
   check('Ctrl+Shift+Q on a modified tab asks first', await p.until('!$("modal-back").hidden && /modified/.test($("modal-body").textContent)'));
@@ -218,12 +229,54 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('… Discard closes the tab, unsaved', await p.until('docs.length === 2') && fs.readFileSync(path.join(work, 'other.txt'), 'utf8') === 'other\n');
   await p.key('t', { ctrl: true });
   check('Ctrl+T detaches the tab into a window of its own', await p.until('docs.length === 1') && opened.at(-1)?.newWindow === true, JSON.stringify(opened));
+  const opens = opened.length;
+  await p.key('t', { ctrl: true });
+  await sleep(300);
+  check('Ctrl+T does nothing when only one tab is left', await p.ev('docs.length') === 1 && opened.length === opens);
   await p.key('p', { ctrl: true, alt: true });
-  check('Ctrl+Alt+P shows the side pane, listing the tabs', await p.until('!$("sidepane").hidden && $("sidelist").children.length === 1'));
+  check('Ctrl+Alt+P shows the side pane: a folder tree rooted at the file\'s folder', await p.until('!$("sidepane").hidden && tree && tree.root === cur.dir && document.querySelector(".ft-root").textContent === basename(cur.dir)'));
+  check('… with the open file selected', await p.until('tree.rows.get(cur.path)?.classList.contains("sel")'));
+  {
+    // Drag the bar between the side pane and the editor
+    const [x, y] = await p.ev('(r => [r.left + 2, r.top + 100])($("side-split").getBoundingClientRect())');
+    const mouse = (type, mx, buttons) => cdp().send('Input.dispatchMouseEvent', { type, x: mx, y, button: 'left', buttons, clickCount: 1 }, p.win.sessionId);
+    await mouse('mousePressed', x, 1);
+    await mouse('mouseMoved', x + 60, 1);
+    await mouse('mouseMoved', x + 100, 1);
+    await mouse('mouseReleased', x + 100, 0);
+    const w = await p.ev('$("sidepane").getBoundingClientRect().width');
+    check('dragging the bar beside the side pane resizes it by as much as the pointer moved', w === 340, w);
+    check('… and the width is saved', await p.until('JSON.stringify(P.sideWidth) === "340"') && JSON.parse(fs.readFileSync(path.join(tmp, 'config', 'text-editor', 'settings.json'), 'utf8')).sideWidth === 340, await p.ev('P.sideWidth'));
+    await p.ev('$("side-split").focus()');
+    await p.key('Left');
+    check('… Left arrow on the focused bar narrows it by 16', await p.until('Math.round($("sidepane").getBoundingClientRect().width) === 324'));
+  }
+  await p.ev('document.querySelector(".ft-up").click()');
+  check('… ↑ moves the root to the parent folder, keeping the file shown', await p.until('tree.root === dirname(cur.dir) && tree.rows.get(cur.path)?.classList.contains("sel")'));
+  await p.ev(`tree.setRoot(${JSON.stringify(work)})`);
+  await p.until(`tree.rows.has(${JSON.stringify(path.join(work, 'Chapter02'))})`);
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(work, 'Chapter02'))}).querySelector(".ft-row").click()`);
+  check('… a click on a folder opens it in place', await p.until(`tree.rows.has(${JSON.stringify(path.join(ch2, '2.2'))})`));
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(work, 'other.txt'))}).querySelector(".ft-row").click()`);
+  check('… a click on a file opens it as a tab', await p.until(`docs.length === 2 && cur.path === ${JSON.stringify(path.join(work, 'other.txt'))}`));
+  check('… and the root follows it to its folder', await p.until(`tree.root === ${JSON.stringify(work)} && tree.rows.get(cur.path)?.classList.contains("sel")`));
+  await p.ev('closeDoc(cur)');
+  await p.until('docs.length === 1');
   await p.key('p', { ctrl: true, alt: true });
+
+  // The theme button flips Light ↔ Dark, one click each way, and is saved
+  const themeSaved = () => JSON.parse(fs.readFileSync(path.join(tmp, 'config', 'text-editor', 'settings.json'), 'utf8')).theme;
+  const look0 = await p.ev('document.documentElement.dataset.theme');
+  await p.click('#toolbar [data-cmd="theme"]');
+  check('one click on the theme button switches Light → Dark', look0 === 'light' && await p.until('P.theme === "dark" && document.documentElement.dataset.theme === "dark"') && /Click for Light/.test(await p.ev('document.querySelector(\'#toolbar [data-cmd="theme"]\').title')));
+  check('… and saves it', await p.until('true') && themeSaved() === 'dark', themeSaved());
+  await p.click('#toolbar [data-cmd="theme"]');
+  check('… one more click switches back to Light', await p.until('P.theme === "light" && document.documentElement.dataset.theme === "light"'));
+  await p.ev('P.theme = "auto"; applyPrefs(); savePrefs(["theme"]); true');
 
   // 8. Menus
   await p.click('#menubar .mb:nth-child(1)');
+  check('Detach Tab is greyed out with one tab', await p.ev('[...document.querySelectorAll("#menu-popup .mi")].find(m => m.querySelector(".lb").textContent === "Detach Tab").classList.contains("disabled")'));
   const fileMenu = await p.ev('[...document.querySelectorAll("#menu-popup .mi")].map(m => m.querySelector(".lb").textContent + (m.querySelector(".ky") ? "=" + m.querySelector(".ky").textContent : "")).join("; ")');
   check('File menu items and shortcuts follow FeatherPad', fileMenu.startsWith('New=Ctrl+N; Open=Ctrl+O; Recently Modified; Save/Restore Session=Ctrl+M; Side-Pane=Ctrl+Alt+P; Detach Tab=Ctrl+T') &&
     fileMenu.includes('Save As=Ctrl+Shift+S') && fileMenu.endsWith('Close=Ctrl+Shift+Q; Quit=Ctrl+Q'), fileMenu);
@@ -239,7 +292,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // 9. Closing with unsaved changes: Chrome asks (beforeunload)
   let dialog = null;
-  const onDialog = (prm, sid) => { if (sid === p.win.sessionId) dialog = prm; };
+  const onDialog = (prm, sid) => {
+    if (sid === p.win.sessionId)
+      dialog = prm;
+  };
   cdp().on('Page.javascriptDialogOpening', onDialog);
   await p.ev('cm.replaceRange("y", {line: 0, ch: 0})');
   await p.click('#editor');
@@ -247,7 +303,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const t0 = Date.now();
   while (!dialog && Date.now() - t0 < 3000) await sleep(50);
   check('closing the window with unsaved changes makes Chrome ask', dialog && dialog.type === 'beforeunload', JSON.stringify(dialog));
-  if (dialog) await cdp().send('Page.handleJavaScriptDialog', { accept: true }, p.win.sessionId).catch(() => {});
+  if (dialog)
+    await cdp().send('Page.handleJavaScriptDialog', { accept: true }, p.win.sessionId).catch(() => {});
   cdp().off('Page.javascriptDialogOpening', onDialog);
   await sleep(300);
 
@@ -260,8 +317,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.key('s', { ctrl: true });
   await p.until('!document.title.startsWith("*")');
   check('CRLF line endings are kept on save', fs.readFileSync(crlf, 'utf8') === 'one\r\ntwo!\r\n', JSON.stringify(fs.readFileSync(crlf, 'utf8')));
-  await p.key('q', { ctrl: true });
-  check('Ctrl+Q closes the window', await (async () => { for (let i = 0; i < 40; i++) { if (p.win.closedByPage) return true; await sleep(50); } return false; })());
+  // Not awaited: the window can close between keyDown and keyUp, and a
+  // message to a closed target may never be answered
+  p.key('q', { ctrl: true }).catch(() => {});
+  const closed = async () => {
+    for (let i = 0; i < 40; i++) {
+      if (p.win.closedByPage)
+        return true;
+      await sleep(50);
+    }
+    return false;
+  };
+  check('Ctrl+Q closes the window', await closed());
 
   p = await page({ file: crlf, view: true });
   check('?view opens read-only, with an Edit button', await p.ev('cm.getOption("readOnly") === true && $("st-ro").textContent === "View only" && !document.querySelector("#toolbar [data-cmd=edit]").hidden'));
@@ -288,6 +355,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.until('docs.length === 2 && cur === docs[0]');
   await p.ev('cm.setCursor(9, 4); $("search").value = "node"; refreshSearch(false); cm.focus()');
   const shots = [await p.shot('main.png')];
+  await p.key('p', { ctrl: true, alt: true });
+  await p.ev('document.querySelector(".ft-up").click()');
+  await p.until(`tree.rows.has(${JSON.stringify(path.join(ch2, '2.1'))})`);
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(ch2, '2.1'))}).querySelector(".ft-row").click()`);
+  await sleep(200);
+  shots.push(await p.shot('side-pane.png'));
   await p.click('#menubar .mb:nth-child(3)');
   shots.push(await p.shot('options-menu.png'));
   await p.key('Escape');

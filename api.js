@@ -14,9 +14,12 @@ const CONFIG_DIR = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir
 const SETTINGS = path.join(CONFIG_DIR, 'settings.json');
 
 function abs(p) {
-  if (typeof p !== 'string' || !p) throw new Error('No path given');
-  if (p === '~' || p.startsWith('~/')) p = path.join(os.homedir(), p.slice(1));
-  if (!path.isAbsolute(p)) throw new Error(`Not an absolute path: ${p}`);
+  if (typeof p !== 'string' || !p)
+    throw new Error('No path given');
+  if (p === '~' || p.startsWith('~/'))
+    p = path.join(os.homedir(), p.slice(1));
+  if (!path.isAbsolute(p))
+    throw new Error(`Not an absolute path: ${p}`);
   return path.normalize(p);
 }
 
@@ -26,7 +29,12 @@ function mtimeOf(p) {
 }
 
 function writable(p) {
-  try { fs.accessSync(p, fs.constants.W_OK); return true; } catch { return false; }
+  try {
+    fs.accessSync(p, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // opts.openOther({ file } | { dir }) opens another editor window or tab
@@ -42,15 +50,25 @@ function makeApi({ openOther } = {}) {
         const dir = path.dirname(p);
         return { missing: true, path: p, dirExists: !!fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() };
       }
-      if (st.isDirectory()) throw new Error(`${p} is a directory`);
-      if (st.size > MAX_BYTES) throw new Error(`${p} is ${st.size} bytes; this editor opens files up to ${MAX_BYTES}`);
+      if (st.isDirectory())
+        throw new Error(`${p} is a directory`);
+      if (st.size > MAX_BYTES)
+        throw new Error(`${p} is ${st.size} bytes; this editor opens files up to ${MAX_BYTES}`);
       let buf = fs.readFileSync(p);
-      if (buf.subarray(0, 8192).includes(0)) throw new Error(`${p} looks like a binary file (it contains NUL bytes)`);
+      if (buf.subarray(0, 8192).includes(0))
+        throw new Error(`${p} looks like a binary file (it contains NUL bytes)`);
       let bom = false;
-      if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) { bom = true; buf = buf.subarray(3); }
+      if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+        bom = true;
+        buf = buf.subarray(3);
+      }
       let text, utf8 = true;
-      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-      catch { text = buf.toString('latin1'); utf8 = false; }
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      } catch {
+        text = buf.toString('latin1');
+        utf8 = false;
+      }
       return {
         path: p, text, bom, utf8,
         mtimeMs: st.mtimeMs,
@@ -67,15 +85,17 @@ function makeApi({ openOther } = {}) {
     // the file keeps its permissions, owner and hard links.
     async write({ path: p, text, bom = false, expectMtimeMs = null, force = false }) {
       p = abs(p);
-      if (typeof text !== 'string') throw new Error('No text given');
+      if (typeof text !== 'string')
+        throw new Error('No text given');
       const now = mtimeOf(p);
       if (!force && now !== null) {
-        if (expectMtimeMs === null) throw new Error(`EXISTS: ${p} already exists`);
-        if (now !== expectMtimeMs) throw new Error(`CHANGED: ${p} has changed on disk since it was opened`);
+        if (expectMtimeMs === null)
+          throw new Error(`EXISTS: ${p} already exists`);
+        if (now !== expectMtimeMs)
+          throw new Error(`CHANGED: ${p} has changed on disk since it was opened`);
       }
-      if (!force && now === null && expectMtimeMs !== null) {
+      if (!force && now === null && expectMtimeMs !== null)
         throw new Error(`CHANGED: ${p} has been deleted or moved since it was opened`);
-      }
       const body = bom ? Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, 'utf8')]) : Buffer.from(text, 'utf8');
       fs.writeFileSync(p, body);
       return { path: p, mtimeMs: mtimeOf(p) };
@@ -84,7 +104,8 @@ function makeApi({ openOther } = {}) {
     async stat({ path: p }) {
       p = abs(p);
       const st = fs.statSync(p, { throwIfNoEntry: false });
-      if (!st) return { exists: false };
+      if (!st)
+        return { exists: false };
       return { exists: true, isDir: st.isDirectory(), mtimeMs: st.mtimeMs, size: st.size };
     },
 
@@ -94,9 +115,11 @@ function makeApi({ openOther } = {}) {
       dir = abs(dir);
       const entries = [];
       for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (!hidden && d.name.startsWith('.')) continue;
+        if (!hidden && d.name.startsWith('.'))
+          continue;
         let isDir = d.isDirectory();
-        if (d.isSymbolicLink()) isDir = !!fs.statSync(path.join(dir, d.name), { throwIfNoEntry: false })?.isDirectory();
+        if (d.isSymbolicLink())
+          isDir = !!fs.statSync(path.join(dir, d.name), { throwIfNoEntry: false })?.isDirectory();
         entries.push({ name: d.name, isDir });
       }
       const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -113,19 +136,27 @@ function makeApi({ openOther } = {}) {
     // Open another window (window mode) or tab (tab mode)
     // newWindow: a window of its own, not a tab of the window last used
     async open({ file = null, dir = null, view = false, newWindow = false }) {
-      if (!openOther) throw new Error('Cannot open another editor from here');
-      if (file) return openOther({ file: abs(file), view: !!view }, !!newWindow);
+      if (!openOther)
+        throw new Error('Cannot open another editor from here');
+      if (file)
+        return openOther({ file: abs(file), view: !!view }, !!newWindow);
       return openOther({ dir: abs(dir || os.homedir()) }, !!newWindow);
     },
 
     async settingsGet() {
-      try { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch { return {}; }
+      try {
+        return JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
+      } catch {
+        return {};
+      }
     },
 
     // Merge the given keys into the settings file
     async settingsSet(values) {
       let cur = {};
-      try { cur = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch {}
+      try {
+        cur = JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
+      } catch {}
       Object.assign(cur, values || {});
       fs.mkdirSync(CONFIG_DIR, { recursive: true });
       fs.writeFileSync(SETTINGS, JSON.stringify(cur, null, 2) + '\n');

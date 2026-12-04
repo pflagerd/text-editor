@@ -22,14 +22,16 @@ class CDP extends EventEmitter {
       while ((nul = buf.indexOf(0)) !== -1) {
         const text = buf.subarray(0, nul).toString('utf8');
         buf = buf.subarray(nul + 1);
-        if (text) this._dispatch(JSON.parse(text));
+        if (text)
+          this._dispatch(JSON.parse(text));
       }
     });
     // A pipe error means Chrome has gone; 'close' follows and handles it
     fromChrome.on('error', () => {});
     toChrome.on('error', () => {});
     fromChrome.on('close', () => {
-      for (const { reject } of this._pending.values()) reject(new Error('Chrome closed the pipe'));
+      for (const { reject } of this._pending.values())
+        reject(new Error('Chrome closed the pipe'));
       this._pending.clear();
       this.emit('disconnected');
     });
@@ -38,10 +40,13 @@ class CDP extends EventEmitter {
   _dispatch(msg) {
     if (msg.id !== undefined) {
       const p = this._pending.get(msg.id);
-      if (!p) return;
+      if (!p)
+        return;
       this._pending.delete(msg.id);
-      if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}`));
-      else p.resolve(msg.result);
+      if (msg.error)
+        p.reject(new Error(`${p.method}: ${msg.error.message}`));
+      else
+        p.resolve(msg.result);
     } else {
       // Events: emitted as (params, sessionId) under their method name
       this.emit(msg.method, msg.params, msg.sessionId);
@@ -52,7 +57,8 @@ class CDP extends EventEmitter {
   send(method, params = {}, sessionId) {
     const id = this._nextId++;
     const msg = { id, method, params };
-    if (sessionId) msg.sessionId = sessionId;
+    if (sessionId)
+      msg.sessionId = sessionId;
     return new Promise((resolve, reject) => {
       this._pending.set(id, { resolve, reject, method });
       this._out.write(JSON.stringify(msg) + '\0');

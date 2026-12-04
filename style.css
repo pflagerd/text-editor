@@ -94,14 +94,22 @@ body.alt-held .mn u { text-decoration: underline; }
 #toolbar .sep { width: 1px; align-self: stretch; margin: 2px 6px; background: var(--border-soft); }
 
 /* ── Side pane, tabs, editor ── */
-#main { flex: 1; min-height: 0; display: flex; }
-#sidepane { width: 200px; min-width: 120px; resize: horizontal; overflow: auto; background: var(--view); border-right: 1px solid var(--border-soft); }
-#sidelist { list-style: none; margin: 0; padding: 2px 0; }
-#sidelist li { padding: 3px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#sidelist li:hover { background: var(--hover); }
-#sidelist li.active { background: var(--sel-bg); color: var(--sel-fg); }
+#main { flex: 1; min-height: 0; display: flex; border-bottom: var(--split-w) solid var(--border-soft); }   /* looks like a splitter, but the bars below aren't resizable */
+/* the side pane holds filetree.js's folder tree */
+#sidepane { flex: none; width: var(--side-w, 240px); overflow: hidden; background: var(--view); }
+
+/* ── Splitters (splitter.js): a bar to drag, as in python-editor ── */
+:root { --split-w: 3px; }   /* also the line above the search bar */
+.splitter { flex: none; background: var(--border-soft); touch-action: none; }
+.splitter-v { width: var(--split-w); cursor: col-resize; }
+.splitter-h { height: var(--split-w); cursor: row-resize; }
+.splitter:hover, .splitter.dragging, .splitter:focus-visible { background: var(--accent); outline: none; }
+body.resizing { user-select: none; }
+body.resizing-v, body.resizing-v * { cursor: col-resize !important; }
+body.resizing-h, body.resizing-h * { cursor: row-resize !important; }
 #docarea { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
+html[data-mode="tab"] #tabbar { display: none; }   /* one file per Chrome tab */
 #tabbar {
   display: flex; align-items: flex-end; gap: 1px; min-height: 30px; overflow-x: auto; overflow-y: hidden;
   background: var(--window); scrollbar-width: thin;
@@ -129,7 +137,8 @@ body.alt-held .mn u { text-decoration: underline; }
 #editor .CodeMirror { position: absolute; inset: 0; height: auto; }
 
 /* ── Bars under the editor ── */
-.bar { display: flex; align-items: center; gap: 4px; padding: 4px 4px; border-top: 1px solid var(--border-soft); }
+.bar { display: flex; align-items: center; gap: 4px; padding: 4px 4px; }
+.bar:not([hidden]) ~ .bar { border-top: 1px solid var(--border-soft); }   /* a thin line between stacked bars */
 .bar .title { font-weight: 600; margin: 0 4px; }
 #search { flex: 1; min-width: 120px; }
 #replacedock input { width: 28%; min-width: 120px; }

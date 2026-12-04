@@ -30,12 +30,21 @@ function nativeHost({ onMessage, onClose }) {
     buf = Buffer.concat([buf, chunk]);
     while (buf.length >= 4) {
       const len = buf.readUInt32LE(0);   // native order; x86-64 and arm64 are little-endian
-      if (buf.length < 4 + len) break;
+      if (buf.length < 4 + len)
+        break;
       const text = buf.subarray(4, 4 + len).toString('utf8');
       buf = buf.subarray(4 + len);
       let msg;
-      try { msg = JSON.parse(text); } catch { continue; }
-      try { onMessage(msg); } catch (e) { console.error(e); }
+      try {
+        msg = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      try {
+        onMessage(msg);
+      } catch (e) {
+        console.error(e);
+      }
     }
   });
   process.stdin.on('end', () => onClose && onClose());
@@ -43,7 +52,8 @@ function nativeHost({ onMessage, onClose }) {
   return {
     send(obj) {
       const body = Buffer.from(JSON.stringify(obj), 'utf8');
-      if (body.length > MAX_TO_CHROME) throw new Error(`message of ${body.length} bytes is over Chrome's 1 MB limit`);
+      if (body.length > MAX_TO_CHROME)
+        throw new Error(`message of ${body.length} bytes is over Chrome's 1 MB limit`);
       const head = Buffer.alloc(4);
       head.writeUInt32LE(body.length, 0);
       process.stdout.write(Buffer.concat([head, body]));
