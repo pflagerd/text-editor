@@ -41,7 +41,8 @@ those there.
 - **Side-Pane** (Ctrl+Alt+P, or the toolbar button): a folder tree, like the Folders panel in Dolphin or WebStorm's
   Project view. Its root is the current file's folder, and it moves when you switch to a file in another folder. A
   click opens a folder in place (▸/▾) or opens a file; double-click a folder, or right-click → Set as Root, to make it
-  the root; ↑ goes to the parent folder; the eye button shows hidden files. Arrow keys, Enter, Home and End work when
+  the root; ↑ goes to the parent folder; the eye button shows hidden files. Drag the bar on its right to make it wider
+  or narrower (or focus the bar and use ←/→); the width is remembered. Arrow keys, Enter, Home and End work when
   the tree has focus.
 - **Save** (Ctrl+S), **Save As** (Ctrl+Shift+S), Save All Files, Reload (Ctrl+Shift+R). The Save As dialog has a
   **New folder** button that suggests the next name in a numbered series (`2.1`, `2.2` → `2.3`; `1`, `2` → `3`;
@@ -138,6 +139,7 @@ extension, add its origin to `FRAME_ANCESTORS` in `extension/tab.js` and its ID 
 | `launch` | the launcher, link handler and native messaging host |
 | `api.js` | the file operations the page calls (read, write, list, mkdir, …) |
 | `index.html`, `app.js`, `style.css` | the editor page |
+| `splitter.js` | the draggable bar beside the Side-Pane, after python-editor's `makeSplitter`. Self-contained like `filetree.js`; its styles are under "Splitters" in `style.css` |
 | `filetree.js`, `filetree.css` | the Side-Pane's folder tree. Self-contained so other apps can copy both files unchanged: the app passes `list(dir)` and `open(path)` (see the comment at the top of `filetree.js`) |
 | `chrome-app.js`, `cdp.js`, `native-messaging.js` | copies from dolphin-lite-web at commit `bbc0a4a`, with if/else reformatted to JAVASCRIPT.md; `chrome-app.js` adds the `appWindows` option |
 | `extension/` | the Chrome extension for tab mode |

@@ -117,7 +117,7 @@ function languageFor(name, firstLine) {
 // ── Preferences (kept in ~/.config/text-editor/settings.json) ──────────────
 const P = {
   lineNumbers: false, wrap: false, autoIndent: true, syntax: true,
-  fontSize: 14, fontFamily: '', theme: 'auto', highlightLine: true, sidePane: false,
+  fontSize: 14, fontFamily: '', theme: 'auto', highlightLine: true, sidePane: false, sideWidth: 240,
   recent: [], sessions: {},
 };
 const PREF_KEYS = Object.keys(P);
@@ -322,6 +322,7 @@ let tree = null;
 let treeFollows = null;   // the folder the tree last followed
 function renderSidePane() {
   $('sidepane').hidden = !P.sidePane;
+  $('side-split').hidden = !P.sidePane;
   if ($('sidepane').hidden || !cur)
     return;
   if (!tree) {
@@ -2028,6 +2029,19 @@ buildToolbar();
     HOME = (await chromeApp.call('list', { dir: '/' })).home;
   } catch {}
   applyPrefs();
+  // The bar between the side pane and the editor (splitter.js)
+  makeSplitter($('side-split'), {
+    kind: 'v',
+    variable: '--side-w',
+    measure: e => e.clientX - $('main').getBoundingClientRect().left,
+    limits: () => ({ min: 120, max: Math.max(120, $('main').clientWidth - 200) }),
+    size: P.sideWidth,
+    moved: () => cm.refresh(),
+    changed: w => {
+      P.sideWidth = w;
+      savePrefs(['sideWidth']);
+    },
+  });
   const q = new URLSearchParams(location.search);
   if (q.get('file')) {
     const d = await openPath(q.get('file'), { view: VIEW_START });

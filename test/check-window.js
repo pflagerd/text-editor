@@ -34,7 +34,7 @@ const serve = async url => {
   if (url.pathname === '/')
     return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!(rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
+  if (!(rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || rel === 'splitter.js' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
     return null;
   return { headers: { 'Content-Type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }, body: fs.readFileSync(path.join(ROOT, rel)) };
 };
@@ -236,6 +236,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.key('p', { ctrl: true, alt: true });
   check('Ctrl+Alt+P shows the side pane: a folder tree rooted at the file\'s folder', await p.until('!$("sidepane").hidden && tree && tree.root === cur.dir && document.querySelector(".ft-root").textContent === basename(cur.dir)'));
   check('… with the open file selected', await p.until('tree.rows.get(cur.path)?.classList.contains("sel")'));
+  {
+    // Drag the bar between the side pane and the editor
+    const [x, y] = await p.ev('(r => [r.left + 2, r.top + 100])($("side-split").getBoundingClientRect())');
+    const mouse = (type, mx, buttons) => cdp().send('Input.dispatchMouseEvent', { type, x: mx, y, button: 'left', buttons, clickCount: 1 }, p.win.sessionId);
+    await mouse('mousePressed', x, 1);
+    await mouse('mouseMoved', x + 60, 1);
+    await mouse('mouseMoved', x + 100, 1);
+    await mouse('mouseReleased', x + 100, 0);
+    const w = await p.ev('$("sidepane").getBoundingClientRect().width');
+    check('dragging the bar beside the side pane resizes it by as much as the pointer moved', w === 340, w);
+    check('… and the width is saved', await p.until('JSON.stringify(P.sideWidth) === "340"') && JSON.parse(fs.readFileSync(path.join(tmp, 'config', 'text-editor', 'settings.json'), 'utf8')).sideWidth === 340, await p.ev('P.sideWidth'));
+    await p.ev('$("side-split").focus()');
+    await p.key('Left');
+    check('… Left arrow on the focused bar narrows it by 16', await p.until('Math.round($("sidepane").getBoundingClientRect().width) === 324'));
+  }
   await p.ev('document.querySelector(".ft-up").click()');
   check('… ↑ moves the root to the parent folder, keeping the file shown', await p.until('tree.root === dirname(cur.dir) && tree.rows.get(cur.path)?.classList.contains("sel")'));
   await p.ev(`tree.setRoot(${JSON.stringify(work)})`);

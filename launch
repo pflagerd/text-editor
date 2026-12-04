@@ -195,7 +195,7 @@ function savedBounds() {
 // ── The page, and the files it loads ─────────────────────────────────────────
 // Files the page may load, besides index.html
 function isAsset(rel) {
-  return rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel) && !rel.includes('..');
+  return rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || rel === 'splitter.js' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel) && !rel.includes('..');
 }
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
