@@ -26,7 +26,8 @@ those there.
 |---|---|---|
 | Files | several, as tabs in the window | one per Chrome tab |
 | New, Open, a link, Restore Session | a new tab in the window | a new Chrome tab, unless this one holds an empty Untitled file |
-| Tab bar, Side-Pane, Detach Tab, tab switching | yes | no |
+| Tab bar, Detach Tab, tab switching | yes | no |
+| Side-Pane (folder tree) | yes; a click opens a tab | yes; a click opens a new Chrome tab |
 
 ![The Options menu](docs/options-menu.png)
 
@@ -35,9 +36,13 @@ those there.
 - **Files as tabs** (in a window of its own). New (Ctrl+N) adds an Untitled tab; Open (Ctrl+O) opens a file as a tab, taking over an empty
   Untitled one; a file that is open already just gets its tab shown. Another `launch` or a link opens its file as a
   tab of the window used last. Alt+Left/Right, Alt+Up/Down and F1 (last active tab) move between tabs; Ctrl+Shift+Q
-  closes one, and closing the last closes the window. Detach Tab (Ctrl+T) moves a file to a window of its own. The
-  Side-Pane (Ctrl+Alt+P) lists the tabs. Save/Restore Session (Ctrl+M) keeps named lists of files to open together;
+  closes one, and closing the last closes the window. Detach Tab (Ctrl+T) moves a file to a window of its own. Save/Restore Session (Ctrl+M) keeps named lists of files to open together;
   File → Recently Modified lists the files saved last.
+- **Side-Pane** (Ctrl+Alt+P, or the toolbar button): a folder tree, like the Folders panel in Dolphin or WebStorm's
+  Project view. Its root is the current file's folder, and it moves when you switch to a file in another folder. A
+  click opens a folder in place (▸/▾) or opens a file; double-click a folder, or right-click → Set as Root, to make it
+  the root; ↑ goes to the parent folder; the eye button shows hidden files. Arrow keys, Enter, Home and End work when
+  the tree has focus.
 - **Save** (Ctrl+S), **Save As** (Ctrl+Shift+S), Save All Files, Reload (Ctrl+Shift+R). The Save As dialog has a
   **New folder** button that suggests the next name in a numbered series (`2.1`, `2.2` → `2.3`; `1`, `2` → `3`;
   `Chapter09` → `Chapter10`). A file that doesn't exist yet opens empty and is created on the first save.
@@ -133,6 +138,7 @@ extension, add its origin to `FRAME_ANCESTORS` in `extension/tab.js` and its ID 
 | `launch` | the launcher, link handler and native messaging host |
 | `api.js` | the file operations the page calls (read, write, list, mkdir, …) |
 | `index.html`, `app.js`, `style.css` | the editor page |
+| `filetree.js`, `filetree.css` | the Side-Pane's folder tree. Self-contained so other apps can copy both files unchanged: the app passes `list(dir)` and `open(path)` (see the comment at the top of `filetree.js`) |
 | `chrome-app.js`, `cdp.js`, `native-messaging.js` | copies from dolphin-lite-web at commit `bbc0a4a`, with if/else reformatted to JAVASCRIPT.md; `chrome-app.js` adds the `appWindows` option |
 | `extension/` | the Chrome extension for tab mode |
 | `vendor/codemirror/` | [CodeMirror 5.65.21](https://github.com/codemirror/codemirror5) (MIT): the editing component, a subset of its modes and add-ons, unmodified |

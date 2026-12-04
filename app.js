@@ -315,17 +315,26 @@ $('tabbar').addEventListener('dblclick', e => {
     newTab();
 });
 
+// The side pane: a folder tree (filetree.js) of the current file's folder.
+// It follows the current file: switching to a file in another folder moves
+// the root there. Up and Set as Root look around until then.
+let tree = null;
+let treeFollows = null;   // the folder the tree last followed
 function renderSidePane() {
-  $('sidepane').hidden = !P.sidePane || !TABS;
-  if ($('sidepane').hidden)
+  $('sidepane').hidden = !P.sidePane;
+  if ($('sidepane').hidden || !cur)
     return;
-  const ul = $('sidelist');
-  ul.textContent = '';
-  for (const d of docs) {
-    const li = el('li', d === cur ? 'active' : '', docLabel(d));
-    li.title = d.path || 'Untitled';
-    li.onclick = () => activate(d);
-    ul.append(li);
+  if (!tree) {
+    tree = new FileTree($('sidepane'), {
+      list: dir => chromeApp.call('list', { dir, hidden: true }),
+      open: p => openPath(p),
+    });
+  }
+  if (cur.dir !== treeFollows) {
+    treeFollows = cur.dir;
+    tree.setRoot(cur.dir).then(() => tree.reveal(cur.path)).catch(() => {});
+  } else {
+    tree.reveal(cur.path);
   }
 }
 
@@ -343,8 +352,6 @@ function refreshDirty() {
     if (l && l.textContent !== docLabel(d))
       l.textContent = docLabel(d);
   });
-  if (P.sidePane)
-    renderSidePane();
   updateTitle(); updateToolbar();
 }
 
@@ -896,6 +903,8 @@ async function writeTo(d, p, expectMtimeMs, force) {
   try {
     const r = await chromeApp.call('write', { path: p, text: textToSave(d), bom: d.bom, expectMtimeMs, force });
     d.mtimeMs = r.mtimeMs;
+    if (tree)
+      tree.refresh(dirname(p)).then(() => tree.reveal(cur && cur.path)).catch(() => {});   // a new file shows up
     d.externalWarned = null;
     d.cleanGen = d.cmDoc.changeGeneration(true);
     d.pendingNotice = null;
@@ -1579,7 +1588,7 @@ const COMMANDS = {
   new:        C('&New', 'Ctrl+N', () => newTab()),
   open:       C('&Open', 'Ctrl+O', openFile),
   session:    C('Sa&ve/Restore Session', 'Ctrl+M', sessions),
-  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane, tabs: true }),
+  sidePane:   C('Side-Pane', 'Ctrl+Alt+P', () => toggle('sidePane'), { checked: () => P.sidePane }),
   detach:     C('&Detach Tab', 'Ctrl+T', detachTab, { tabs: true, enabled: canDetach }),
   lastActive: C('Last Active Tab', 'F1', () => {
     if (lastActive && docs.includes(lastActive))

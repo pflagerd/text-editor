@@ -34,7 +34,7 @@ const serve = async url => {
   if (url.pathname === '/')
     return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
   const rel = decodeURIComponent(url.pathname.slice(1));
-  if (!(rel === 'app.js' || rel === 'style.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
+  if (!(rel === 'app.js' || rel === 'style.css' || rel === 'filetree.js' || rel === 'filetree.css' || /^vendor\/[\w./-]+\.(js|css)$/.test(rel)))
     return null;
   return { headers: { 'Content-Type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }, body: fs.readFileSync(path.join(ROOT, rel)) };
 };
@@ -234,7 +234,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(300);
   check('Ctrl+T does nothing when only one tab is left', await p.ev('docs.length') === 1 && opened.length === opens);
   await p.key('p', { ctrl: true, alt: true });
-  check('Ctrl+Alt+P shows the side pane, listing the tabs', await p.until('!$("sidepane").hidden && $("sidelist").children.length === 1'));
+  check('Ctrl+Alt+P shows the side pane: a folder tree rooted at the file\'s folder', await p.until('!$("sidepane").hidden && tree && tree.root === cur.dir && document.querySelector(".ft-root").textContent === basename(cur.dir)'));
+  check('… with the open file selected', await p.until('tree.rows.get(cur.path)?.classList.contains("sel")'));
+  await p.ev('document.querySelector(".ft-up").click()');
+  check('… ↑ moves the root to the parent folder, keeping the file shown', await p.until('tree.root === dirname(cur.dir) && tree.rows.get(cur.path)?.classList.contains("sel")'));
+  await p.ev(`tree.setRoot(${JSON.stringify(work)})`);
+  await p.until(`tree.rows.has(${JSON.stringify(path.join(work, 'Chapter02'))})`);
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(work, 'Chapter02'))}).querySelector(".ft-row").click()`);
+  check('… a click on a folder opens it in place', await p.until(`tree.rows.has(${JSON.stringify(path.join(ch2, '2.2'))})`));
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(work, 'other.txt'))}).querySelector(".ft-row").click()`);
+  check('… a click on a file opens it as a tab', await p.until(`docs.length === 2 && cur.path === ${JSON.stringify(path.join(work, 'other.txt'))}`));
+  check('… and the root follows it to its folder', await p.until(`tree.root === ${JSON.stringify(work)} && tree.rows.get(cur.path)?.classList.contains("sel")`));
+  await p.ev('closeDoc(cur)');
+  await p.until('docs.length === 1');
   await p.key('p', { ctrl: true, alt: true });
 
   // 8. Menus
@@ -318,6 +330,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.until('docs.length === 2 && cur === docs[0]');
   await p.ev('cm.setCursor(9, 4); $("search").value = "node"; refreshSearch(false); cm.focus()');
   const shots = [await p.shot('main.png')];
+  await p.key('p', { ctrl: true, alt: true });
+  await p.ev('document.querySelector(".ft-up").click()');
+  await p.until(`tree.rows.has(${JSON.stringify(path.join(ch2, '2.1'))})`);
+  await p.ev(`tree.rows.get(${JSON.stringify(path.join(ch2, '2.1'))}).querySelector(".ft-row").click()`);
+  await sleep(200);
+  shots.push(await p.shot('side-pane.png'));
   await p.click('#menubar .mb:nth-child(3)');
   shots.push(await p.shot('options-menu.png'));
   await p.key('Escape');
