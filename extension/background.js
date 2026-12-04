@@ -4,7 +4,7 @@
 //   • a web+tedit: link anywhere: Chrome itself opens tab.html?link=... once
 //     setup.html has registered the handler (no code here);
 //   • content.js: a click on a text-editor: link in one of your pages.
-//   • the native host (role "listener"): launch --url, run by the desktop's
+//   • the native host (role "listener"): text-editor --url, run by the desktop's
 //     text-editor: link handler from outside this browser, hands the
 //     link over a Unix socket and the host forwards it here.
 // Either way the link is opened as a tab (tab.html?link=...), unless it asks
@@ -47,7 +47,7 @@ function connect() {
       openLink(msg.link);
   });
   port.onDisconnect.addListener(() => {
-    // e.g. the host is not installed yet, or launch was updated and exited
+    // e.g. the host is not installed yet, or text-editor was updated and exited
     console.warn('native host disconnected:', chrome.runtime.lastError && chrome.runtime.lastError.message);
     port = null;
     setTimeout(connect, retryMs);

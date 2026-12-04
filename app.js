@@ -6,10 +6,10 @@
 //
 // Talks to node through window.chromeApp.call(op, args), defined by
 // chrome-app.js in window mode and by extension/app-shim.js in tab mode; the
-// operations are in api.js (and "focused"/"closeWindow" in launch).
+// operations are in api.js (and "focused"/"closeWindow" in the text-editor launcher).
 
 const MODE = (window.chromeApp && chromeApp.mode) || 'window';
-// Windows opened by launch hold several files as tabs. In a Chrome tab (the
+// Windows opened by the launcher hold several files as tabs. In a Chrome tab (the
 // extension) a tab holds one file, and New, Open and links open more Chrome
 // tabs (CLAUDE.md).
 const TABS = MODE === 'window';
@@ -833,7 +833,7 @@ function newTab(dir) {
 }
 
 // Tab mode: ask tab.js to open t ({ file, view } or { dir }) in a new Chrome
-// tab, as a text-editor:/// link (each segment percent-encoded, as launch's
+// tab, as a text-editor:/// link (each segment percent-encoded, as the launcher's
 // linkFor does)
 function openChromeTab(t) {
   const link = 'text-editor://' + (t.file || t.dir).split('/').map(encodeURIComponent).join('/') + (t.view ? '?view' : '');
@@ -1587,7 +1587,7 @@ function help() {
   const body = el('div');
   body.append(el('p', '', 'Keyboard shortcuts (the same as FeatherPad\'s). Extra: Ctrl+/ comments lines; F3 and Shift+F3 find again; Ctrl+= and Ctrl+- change the text size.'), t);
   if (MODE === 'tab')
-    body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Each Chrome tab holds one file: New and Open open another Chrome tab. Windows opened by launch hold several files as tabs and get every shortcut.'));
+    body.append(el('p', '', 'In a Chrome tab, Chrome keeps Ctrl+N, Ctrl+W and Ctrl+Shift+Q for itself; use the menus for those. Each Chrome tab holds one file: New and Open open another Chrome tab. Windows opened by ./text-editor hold several files as tabs and get every shortcut.'));
   modal({ title: 'Help', body, buttons: [{ label: 'Close', value: true, primary: true }] });
 }
 function about() {
@@ -2024,7 +2024,7 @@ window.addEventListener('beforeunload', e => {
   }
 });
 
-// node asks this window to open a file (another launch, or a link)
+// node asks this window to open a file (another run of the launcher, or a link)
 chromeApp.on('open', async t => {
   if (t.file)
     await openPath(t.file, { view: !!t.view });

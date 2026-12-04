@@ -123,6 +123,6 @@ try {
 
 ## Where the rules apply
 
-- **What's covered:** all JavaScript in the repository: `launch`, the `.js` files, `extension/` and `test/`. That
+- **What's covered:** all JavaScript in the repository: `text-editor` (the launcher), the `.js` files, `extension/` and `test/`. That
   includes the files copied from other repositories (`chrome-app.js`, `cdp.js`, `native-messaging.js`).
 - **What's not:** third-party code under `vendor/`, which keeps its own style.

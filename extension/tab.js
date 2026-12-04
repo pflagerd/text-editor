@@ -86,7 +86,7 @@ port.onMessage.addListener(msg => {
 port.onDisconnect.addListener(() => {
   const why = (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'disconnected';
   if (!frame)
-    showError(`text-editor: cannot reach its native host (${why}).\n\nRun  launch --install-extension  in your text-editor checkout.`);
+    showError(`text-editor: cannot reach its native host (${why}).\n\nRun  ./text-editor --install-extension  in your text-editor checkout.`);
   toApp({ event: 'host-gone', data: why });
   document.title = 'text-editor (disconnected)';
 });

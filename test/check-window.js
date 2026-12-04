@@ -1,7 +1,7 @@
 #!/usr/bin/node
 'use strict';
 // End-to-end check of the editor in window mode: starts Chrome through
-// chrome-app.js (app windows) with api.js answering the page, as launch
+// chrome-app.js (app windows) with api.js answering the page, as the text-editor launcher
 // does, drives the page over the same DevTools pipe, and checks what lands
 // on disk.
 //
@@ -29,7 +29,7 @@ fs.writeFileSync(pyPath, 'import unittest\n\n\nclass Problem:\n    def solve(sel
 fs.writeFileSync(path.join(work, 'crlf.txt'), 'one\r\ntwo\r\n');
 fs.writeFileSync(path.join(work, 'other.txt'), 'other\n');
 
-// Same answers as launch's serve()
+// Same answers as the launcher's serve()
 const serve = async url => {
   if (url.pathname === '/')
     return { headers: { 'Content-Type': 'text/html' }, body: fs.readFileSync(path.join(ROOT, 'index.html')) };
@@ -221,7 +221,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.key('F1');
   check('F1: last active tab', await p.ev('cur.path') === pyPath);
   await p.win.send('open', { file: path.join(work, 'other.txt') });
-  check('a file from another launch or a link opens as a tab here', await p.until('cur.path.endsWith("other.txt")') && await tabs(p) === 'problem.py|problem.py|other.txt', await tabs(p));
+  check('a file from another run of the launcher or a link opens as a tab here', await p.until('cur.path.endsWith("other.txt")') && await tabs(p) === 'problem.py|problem.py|other.txt', await tabs(p));
   await p.ev('cm.replaceRange("!", {line: 0, ch: 0})');
   await p.key('q', { ctrl: true, shift: true });
   check('Ctrl+Shift+Q on a modified tab asks first', await p.until('!$("modal-back").hidden && /modified/.test($("modal-body").textContent)'));

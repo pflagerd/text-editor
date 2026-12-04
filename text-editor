@@ -3,49 +3,49 @@
 // text-editor launcher: a small FeatherPad-style plain-text editor in a
 // Chrome window, driven by node (no HTTP server, no npm dependencies).
 //
-//   ./launch [FILE]                    Edit FILE in a Chrome window. FILE need
-//                                      not exist yet: it is created on the
-//                                      first save. With a directory, or with
-//                                      nothing (the current directory), opens
-//                                      an empty, untitled file whose Save As
-//                                      starts in that directory.
-//   ./launch --view FILE               Show FILE read-only (line numbers,
-//                                      highlighting, find; no editing).
-//   ./launch --url URL [--base DIR]    Open what a text-editor: link names
-//                                      (this is what the link handler runs):
-//                                        text-editor:///abs/path/file.py
-//                                        text-editor:rel/path/file.py  (relative
-//                                          to --base, default: the directory
-//                                          that contains this checkout)
-//                                        text-editor:rel/dir/  (an untitled
-//                                          file that saves into rel/dir/)
-//                                        ...?view  read-only
-//   ./launch --install-url-handler [BASE]
-//                                      Register this checkout as the handler
-//                                      for text-editor: links (a .desktop file
-//                                      in ~/.local/share/applications, a small
-//                                      script in ~/.local/bin and a line in
-//                                      ~/.config/mimeapps.list). BASE is what
-//                                      relative links are relative to
-//                                      (default: the directory that contains
-//                                      this checkout).
-//   ./launch --uninstall-url-handler   Undo that.
-//   ./launch --install-extension       Set up opening text-editor: and
-//                                      web+tedit: links as tabs in your
-//                                      everyday Chrome: writes Chrome's native
-//                                      messaging host file (no root) and
-//                                      extension/app.html, then tells you how
-//                                      to load extension/ once with "Load
-//                                      unpacked".
-//   ./launch --uninstall-extension     Undo that (remove the extension in
-//                                      chrome://extensions yourself).
+//   ./text-editor [FILE]                    Edit FILE in a Chrome window. FILE need
+//                                           not exist yet: it is created on the
+//                                           first save. With a directory, or with
+//                                           nothing (the current directory), opens
+//                                           an empty, untitled file whose Save As
+//                                           starts in that directory.
+//   ./text-editor --view FILE               Show FILE read-only (line numbers,
+//                                           highlighting, find; no editing).
+//   ./text-editor --url URL [--base DIR]    Open what a text-editor: link names
+//                                           (this is what the link handler runs):
+//                                             text-editor:///abs/path/file.py
+//                                             text-editor:rel/path/file.py  (relative
+//                                               to --base, default: the directory
+//                                               that contains this checkout)
+//                                             text-editor:rel/dir/  (an untitled
+//                                               file that saves into rel/dir/)
+//                                             ...?view  read-only
+//   ./text-editor --install-url-handler [BASE]
+//                                           Register this checkout as the handler
+//                                           for text-editor: links (a .desktop file
+//                                           in ~/.local/share/applications, a small
+//                                           script in ~/.local/bin and a line in
+//                                           ~/.config/mimeapps.list). BASE is what
+//                                           relative links are relative to
+//                                           (default: the directory that contains
+//                                           this checkout).
+//   ./text-editor --uninstall-url-handler   Undo that.
+//   ./text-editor --install-extension       Set up opening text-editor: and
+//                                           web+tedit: links as tabs in your
+//                                           everyday Chrome: writes Chrome's native
+//                                           messaging host file (no root) and
+//                                           extension/app.html, then tells you how
+//                                           to load extension/ once with "Load
+//                                           unpacked".
+//   ./text-editor --uninstall-extension     Undo that (remove the extension in
+//                                           chrome://extensions yourself).
 //
 // Tab or window: once the extension is installed and Chrome is running, a
 // link opens as a tab in Chrome; add ?window to the link
 // (text-editor:some/file.py?window) for a separate window instead. Without
 // the extension, links always open a separate window.
 //
-// One window-mode instance runs at a time: a second launch (or link) hands
+// One window-mode instance runs at a time: a second run (or link) hands
 // its file to the running one over a Unix socket in $XDG_RUNTIME_DIR, which
 // opens it as a tab in the window used last (as FeatherPad does). All
 // windows share one Chrome, and are Chrome "app" windows: no address bar or
@@ -216,7 +216,7 @@ function writeAppHtml() {
   let html = fs.readFileSync(INDEX, 'utf8');
   const read = rel => {
     if (!isAsset(rel))
-      die(`index.html loads ${rel}, which launch does not know about`);
+      die(`index.html loads ${rel}, which text-editor (the launcher) does not know about`);
     return fs.readFileSync(path.join(HERE, rel), 'utf8');
   };
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, rel) =>
@@ -236,7 +236,7 @@ function shQuote(a) { return "'" + a.replace(/'/g, "'\\''") + "'"; }
 
 const APPS_DIR = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'applications');
 const DESKTOP  = `${NAME}-url-handler.desktop`;
-// The .desktop file runs this small script rather than launch itself: some
+// The .desktop file runs this small script rather than the text-editor launcher itself: some
 // xdg-open versions split Exec= at spaces and ignore its quoting, and this
 // checkout's path may contain spaces.
 const WRAPPER  = path.join(os.homedir(), '.local', 'bin', `${NAME}-url-handler`);
@@ -255,8 +255,8 @@ function installUrlHandler(base) {
   fs.mkdirSync(path.dirname(WRAPPER), { recursive: true });
   fs.writeFileSync(WRAPPER, [
     '#!/bin/sh',
-    `# Written by ${NAME}/launch --install-url-handler`,
-    `exec ${shQuote(path.join(HERE, 'launch'))} --base ${shQuote(base)} --url "$1"`,
+    `# Written by ${NAME}/text-editor --install-url-handler`,
+    `exec ${shQuote(path.join(HERE, 'text-editor'))} --base ${shQuote(base)} --url "$1"`,
     '',
   ].join('\n'), { mode: 0o755 });
   fs.writeFileSync(path.join(APPS_DIR, DESKTOP), [
@@ -271,7 +271,7 @@ function installUrlHandler(base) {
   ].join('\n'));
   run('update-desktop-database', [APPS_DIR]);     // optional; refreshes the cache
   setMimeappsDefault();
-  console.log(`✔  ${SCHEME}: links now run ${path.join(HERE, 'launch')}`);
+  console.log(`✔  ${SCHEME}: links now run ${path.join(HERE, 'text-editor')}`);
   console.log(`   Relative links are relative to ${base}`);
   console.log(`   Try: xdg-open '${SCHEME}:///tmp/hello.txt'`);
 }
@@ -383,16 +383,16 @@ function handOff(sock, msg) {
   });
 }
 
-// Start another launch for a target, in a separate window, detached
+// Start another text-editor process for a target, in a separate window, detached
 function spawnWindow(t) {
-  require('child_process').spawn(process.execPath, [path.join(HERE, 'launch'), ...(t.view ? ['--view'] : []), t.file || t.dir],
+  require('child_process').spawn(process.execPath, [path.join(HERE, 'text-editor'), ...(t.view ? ['--view'] : []), t.file || t.dir],
     { detached: true, stdio: 'ignore' }).unref();
 }
 
 // ── Tabs in your everyday Chrome (extension/ + native messaging) ─────────────
-// The extension (extension/) runs launch as its native messaging host. Its
+// The extension (extension/) runs this launcher as its native messaging host. Its
 // background worker keeps one host process as the "listener", which takes
-// links from launch --url over TABS_SOCK and passes them to the extension;
+// links from text-editor --url over TABS_SOCK and passes them to the extension;
 // each tab runs its own host process (role "api") for its file operations.
 const EXT_DIR   = path.join(HERE, 'extension');
 const HOST_NAME = 'pflagerd_text_editor';
@@ -418,7 +418,7 @@ function installExtension() {
   const manifest = JSON.stringify({
     name: HOST_NAME,
     description: `${NAME} (opens ${SCHEME}: links as tabs)`,
-    path: path.join(HERE, 'launch'),
+    path: path.join(HERE, 'text-editor'),
     type: 'stdio',
     allowed_origins: [`chrome-extension://${id}/`],
   }, null, 2) + '\n';
@@ -510,7 +510,7 @@ function runNativeHost(defaultBase) {
     },
   });
 
-  // Pass links from launch --url (and from tabs' "open" calls) to the extension
+  // Pass links from text-editor --url (and from tabs' "open" calls) to the extension
   function startListener() {
     server = net.createServer(c => {
       let buf = '';
@@ -702,7 +702,7 @@ function runNativeHost(defaultBase) {
     if (e.code !== 'EADDRINUSE')
       die(e.message);
     if (await handOff(SOCK, { open: target }))
-      return;   // lost a race to another launch
+      return;   // lost a race to another text-editor
     try {
       fs.unlinkSync(SOCK);
     } catch {}
