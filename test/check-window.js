@@ -97,7 +97,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const type = text => cdp().send('Input.insertText', { text }, win.sessionId);
     const click = async sel => {
       const r = await ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-      for (const type of ['mousePressed', 'mouseReleased']) await cdp().send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }, win.sessionId);
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await cdp().send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }, win.sessionId);
     };
     const shot = async name => {
       const s = await cdp().send('Page.captureScreenshot', { format: 'png' }, win.sessionId);
@@ -281,11 +282,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.until('!document.title.startsWith("*")');
   check('CRLF line endings are kept on save', fs.readFileSync(crlf, 'utf8') === 'one\r\ntwo!\r\n', JSON.stringify(fs.readFileSync(crlf, 'utf8')));
   await p.key('q', { ctrl: true });
-  check('Ctrl+Q closes the window', await (async () => { for (let i = 0; i < 40; i++) {
-    if (p.win.closedByPage)
-      return true;
-    await sleep(50);
-  } return false; })());
+  const closed = async () => {
+    for (let i = 0; i < 40; i++) {
+      if (p.win.closedByPage)
+        return true;
+      await sleep(50);
+    }
+    return false;
+  };
+  check('Ctrl+Q closes the window', await closed());
 
   p = await page({ file: crlf, view: true });
   check('?view opens read-only, with an Edit button', await p.ev('cm.getOption("readOnly") === true && $("st-ro").textContent === "View only" && !document.querySelector("#toolbar [data-cmd=edit]").hidden'));

@@ -123,7 +123,8 @@ const P = {
 const PREF_KEYS = Object.keys(P);
 function savePrefs(keys = PREF_KEYS) {
   const v = {};
-  for (const k of keys) v[k] = P[k];
+  for (const k of keys)
+    v[k] = P[k];
   chromeApp.call('settingsSet', v).catch(() => {});
 }
 
@@ -574,9 +575,10 @@ function nextFolderName(entries) {
     groups.set(m[1], g);
   }
   let best = null;
-  for (const [prefix, g] of groups)
+  for (const [prefix, g] of groups) {
     if (!best || g.count > best[1].count)
       best = [prefix, g];
+  }
   if (!best)
     return 'New Folder';
   const [prefix, g] = best;
@@ -953,9 +955,10 @@ async function saveAs(d = cur) {
 }
 
 async function saveAll() {
-  for (const d of [...docs])
+  for (const d of [...docs]) {
     if (isDirty(d) && !(await save(d)))
       return false;
+  }
   return true;
 }
 
@@ -1178,9 +1181,10 @@ function rememberSearch(text) {
   if (!text)
     return;
   const dl = $('search-history');
-  for (const o of [...dl.options])
+  for (const o of [...dl.options]) {
     if (o.value === text)
       o.remove();
+  }
   const o = el('option'); o.value = text;
   dl.prepend(o);
   while (dl.options.length > 20) dl.lastChild.remove();
@@ -1315,13 +1319,14 @@ $('rd-prev').onclick = () => replaceStep(true);
 $('rd-all').onclick = replaceAll;
 $('rd-close').onclick = closeReplace;
 $('jump-close').onclick = closeJump;
-for (const [id, k] of [['s-case', 'case'], ['s-word', 'word'], ['s-regex', 'regex']]) {
+for (const [id, k] of [['s-case', 'case'], ['s-word', 'word'], ['s-regex', 'regex']])
   $(id).onclick = () => { opt[k] = !opt[k]; $(id).classList.toggle('on', opt[k]); refreshSearch(false); };
-}
 // The bars' buttons leave the focus where it is (in the search box)
-for (const b of document.querySelectorAll('.bar button')) b.addEventListener('mousedown', e => e.preventDefault());
+for (const b of document.querySelectorAll('.bar button'))
+  b.addEventListener('mousedown', e => e.preventDefault());
 for (const [id, i] of [['s-next', 'down'], ['s-prev', 'up'], ['s-case', 'case'], ['s-word', 'word'], ['s-regex', 'regex'],
-  ['rd-next', 'down'], ['rd-prev', 'up'], ['rd-all', 'all'], ['rd-close', 'close'], ['jump-close', 'close']]) $(id).innerHTML = icon(i);
+  ['rd-next', 'down'], ['rd-prev', 'up'], ['rd-all', 'all'], ['rd-close', 'close'], ['jump-close', 'close']])
+  $(id).innerHTML = icon(i);
 
 // ── View options ─────────────────────────────────────────────────────────────
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1402,7 +1407,8 @@ function sortLines(reverse) {
   else if (cm.getCursor('to').ch === 0 && to > from)
     to--;
   const lines = [];
-  for (let i = from; i <= to; i++) lines.push(cm.getLine(i));
+  for (let i = from; i <= to; i++)
+    lines.push(cm.getLine(i));
   lines.sort((a, b) => a.localeCompare(b));
   if (reverse)
     lines.reverse();
@@ -1552,20 +1558,24 @@ async function sessions() {
     title: 'Save/Restore Session', body,
     buttons: [{ label: 'Close', value: null }, { label: 'Open session', primary: true, value: () => sel }],
   });
-  if (v && P.sessions[v])
-    for (const p of P.sessions[v]) await openPath(p);
+  if (v && P.sessions[v]) {
+    for (const p of P.sessions[v])
+      await openPath(p);
+  }
 }
 
 // ── Help ─────────────────────────────────────────────────────────────────────
 function help() {
   const t = el('table');
-  for (const m of MENUS) for (const it of m.items) {
-    const c = typeof it === 'string' && COMMANDS[it];
-    if (!c || !c.key)
-      continue;
-    const tr = el('tr');
-    tr.append(el('td', '', c.key), el('td', '', `${m.label.replace('&', '')} → ${c.label.replace('&', '')}`));
-    t.append(tr);
+  for (const m of MENUS) {
+    for (const it of m.items) {
+      const c = typeof it === 'string' && COMMANDS[it];
+      if (!c || !c.key)
+        continue;
+      const tr = el('tr');
+      tr.append(el('td', '', c.key), el('td', '', `${m.label.replace('&', '')} → ${c.label.replace('&', '')}`));
+      t.append(tr);
+    }
   }
   const body = el('div');
   body.append(el('p', '', 'Keyboard shortcuts (the same as FeatherPad\'s). Extra: Ctrl+/ comments lines; F3 and Shift+F3 find again; Ctrl+= and Ctrl+- change the text size.'), t);
@@ -1659,9 +1669,10 @@ const COMMANDS = {
 
 // Tab mode has no tabs: drop the commands that show, switch or move them
 if (!TABS) {
-  for (const [id, c] of Object.entries(COMMANDS))
+  for (const [id, c] of Object.entries(COMMANDS)) {
     if (c.tabs)
       delete COMMANDS[id];
+  }
 }
 
 // Menus: command ids, '-' for a separator, { sub, items } for a submenu
@@ -1823,7 +1834,8 @@ function closeMenus() {
   if (openMenu.sub)
     openMenu.sub.remove();
   $('menu-popup').hidden = true;
-  for (const b of $('menubar').children) b.classList.remove('open');
+  for (const b of $('menubar').children)
+    b.classList.remove('open');
   openMenu = null;
 }
 document.addEventListener('mousedown', e => {
@@ -1945,9 +1957,10 @@ function keyName(e) {
   return [...mods, k].join('+');
 }
 const KEYMAP = new Map();
-for (const [id, c] of Object.entries(COMMANDS))
+for (const [id, c] of Object.entries(COMMANDS)) {
   if (c.key)
     KEYMAP.set(c.key, id);
+}
 
 window.addEventListener('keydown', e => {
   document.body.classList.toggle('alt-held', e.key === 'Alt');
@@ -2023,9 +2036,10 @@ buildToolbar();
 (async () => {
   try {
     const s = await chromeApp.call('settingsGet');
-    for (const k of PREF_KEYS)
+    for (const k of PREF_KEYS) {
       if (s[k] !== undefined)
         P[k] = s[k];
+    }
   }
   catch {}
   try {

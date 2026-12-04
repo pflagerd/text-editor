@@ -30,7 +30,8 @@ class CDP extends EventEmitter {
     fromChrome.on('error', () => {});
     toChrome.on('error', () => {});
     fromChrome.on('close', () => {
-      for (const { reject } of this._pending.values()) reject(new Error('Chrome closed the pipe'));
+      for (const { reject } of this._pending.values())
+        reject(new Error('Chrome closed the pipe'));
       this._pending.clear();
       this.emit('disconnected');
     });

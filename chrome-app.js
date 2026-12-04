@@ -185,7 +185,8 @@ class ChromeApp extends EventEmitter {
       return;
     this._chrome = null;
     this._cdp = null;
-    for (const w of [...this.windows]) this._onTargetGone(w.targetId);
+    for (const w of [...this.windows])
+      this._onTargetGone(w.targetId);
   }
 
   _onTargetGone(targetId) {
