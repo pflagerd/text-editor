@@ -91,8 +91,7 @@ function onPath(cmd) {
     try {
       fs.accessSync(path.join(d, cmd), fs.constants.X_OK);
       return true;
-    }
-    catch {
+    } catch {
       return false;
     }
   });
@@ -211,8 +210,7 @@ class ChromeApp extends EventEmitter {
       try {
         fs.lstatSync(sock);
         return;
-      }
-      catch {}
+      } catch {}
       await new Promise(r => setTimeout(r, 50));
     }
   }
@@ -259,8 +257,7 @@ class ChromeApp extends EventEmitter {
       try {
         const { windowId } = await cdp.send('Browser.getWindowForTarget', { targetId });
         await cdp.send('Browser.setWindowBounds', { windowId, bounds: want });
-      }
-      catch {}
+      } catch {}
     }
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     const win = new AppWindow(this, targetId, sessionId);
@@ -276,8 +273,7 @@ class ChromeApp extends EventEmitter {
     await cdp.send('Page.navigate', { url: this.origin + pathAndQuery }, sessionId);
     try {
       await cdp.send('Page.bringToFront', {}, sessionId);
-    }
-    catch {}
+    } catch {}
     return win;
   }
 
@@ -286,8 +282,7 @@ class ChromeApp extends EventEmitter {
     let res = null;
     try {
       res = await this.opts.serve(new URL(p.request.url));
-    }
-    catch (e) {
+    } catch (e) {
       res = { status: 500, headers: { 'Content-Type': 'text/plain' }, body: String(e && e.stack || e) };
     }
     if (!res)
@@ -308,8 +303,7 @@ class ChromeApp extends EventEmitter {
     let msg;
     try {
       msg = JSON.parse(p.payload);
-    }
-    catch {
+    } catch {
       return;
     }
     let error = null, result = null;
@@ -318,8 +312,7 @@ class ChromeApp extends EventEmitter {
       if (!h)
         throw new Error(`Unknown operation: ${msg.op}`);
       result = await h(msg.args || {}, win);
-    }
-    catch (e) {
+    } catch (e) {
       error = (e && e.message) || String(e);
     }
     if (!msg.id || !this._cdp)
@@ -341,13 +334,11 @@ class ChromeApp extends EventEmitter {
       : new Promise(r => chrome.once('exit', r));
     try {
       await this._cdp.send('Browser.close');
-    }
-    catch {}
+    } catch {}
     const timer = setTimeout(() => {
       try {
         chrome.kill('SIGKILL');
-      }
-      catch {}
+      } catch {}
     }, 5000);
     await exited;
     clearTimeout(timer);
@@ -374,8 +365,7 @@ class ChromeApp extends EventEmitter {
       try {
         await onOpen(new URL(req.url, `http://${req.headers.host}`));
         res.writeHead(204);
-      }
-      catch (e) {
+      } catch (e) {
         res.writeHead(400, { 'Content-Type': 'text/plain' });
         res.write(String(e.message || e));
       }

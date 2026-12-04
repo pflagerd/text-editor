@@ -200,9 +200,9 @@ function detectIndent(text) {
   let tabs = 0, spaces = 0;
   const widths = {};
   for (const l of lines) {
-    if (l.startsWith('\t'))
+    if (l.startsWith('\t')) {
       tabs++;
-    else {
+    } else {
       const m = /^( +)\S/.exec(l);
       if (m) {
         spaces++;
@@ -370,9 +370,9 @@ async function closeDoc(d, { quitting = false } = {}) {
   if (cur === d) {
     cur = null;
     activate(lastActive && docs.includes(lastActive) ? lastActive : docs[Math.min(i, docs.length - 1)]);
-  }
-  else
+  } else {
     renderTabs();
+  }
   return true;
 }
 
@@ -621,8 +621,7 @@ async function fileDialog({ mode, dir, name = '' }) {
       render();
       list.scrollTop = 0;
       return r;
-    }
-    catch (e) {
+    } catch (e) {
       err.textContent = e.message;
       dirInput.value = curDir || d;
     }
@@ -653,9 +652,9 @@ async function fileDialog({ mode, dir, name = '' }) {
     const e = entries[i];
     if (!e)
       return;
-    if (e.isDir)
+    if (e.isDir) {
       go(join(curDir, e.name));
-    else {
+    } else {
       nameInput.value = e.name;
       $('modal-buttons').querySelector('.primary').click();
     }
@@ -689,8 +688,7 @@ async function fileDialog({ mode, dir, name = '' }) {
       closeNew();
       await go(normalize(join(curDir, n)));
       (mode === 'save' ? nameInput : list).focus();
-    }
-    catch (e) {
+    } catch (e) {
       err.textContent = e.message;
     }
   };
@@ -701,8 +699,7 @@ async function fileDialog({ mode, dir, name = '' }) {
       e.preventDefault();
       e.stopPropagation();
       create();
-    }
-    else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       closeNew();
@@ -713,17 +710,14 @@ async function fileDialog({ mode, dir, name = '' }) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       select(Math.min(sel + 1, entries.length - 1));
-    }
-    else if (e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       select(Math.max(sel - 1, 0));
-    }
-    else if (e.key === 'Enter' && sel >= 0) {
+    } else if (e.key === 'Enter' && sel >= 0) {
       e.preventDefault();
       e.stopPropagation();
       activateEntry(sel);
-    }
-    else if (e.key === 'Backspace') {
+    } else if (e.key === 'Backspace') {
       e.preventDefault();
       go(dirname(curDir));
     }
@@ -742,8 +736,7 @@ async function fileDialog({ mode, dir, name = '' }) {
     let st;
     try {
       st = await chromeApp.call('stat', { path: p });
-    }
-    catch (e) {
+    } catch (e) {
       err.textContent = e.message;
       return false;
     }
@@ -786,9 +779,9 @@ async function fileDialog({ mode, dir, name = '' }) {
         nameInput.focus();
         const dot = nameInput.value.lastIndexOf('.');
         nameInput.setSelectionRange(0, dot > 0 ? dot : nameInput.value.length);
-      }
-      else
+      } else {
         list.focus();
+      }
     },
   });
 }
@@ -801,8 +794,7 @@ function setUrl() {
   const q = cur.path ? `?file=${enc(cur.path)}` : `?dir=${enc(cur.dir)}`;
   try {
     history.replaceState(null, '', q + (cur.viewOnly ? '&view' : ''));
-  }
-  catch {}
+  } catch {}
 }
 
 function setText(d, text) {
@@ -844,8 +836,7 @@ async function readInto(p, d) {
   let r;
   try {
     r = await chromeApp.call('read', { path: p });
-  }
-  catch (e) {
+  } catch (e) {
     await alertBox('Cannot open', e.message);
     return null;
   }
@@ -856,8 +847,7 @@ async function readInto(p, d) {
     d.pendingNotice = !r.dirExists
       ? [`${d.dir} does not exist; Save will fail. Use Save As to choose another folder.`, [], 'warn']
       : [`${basename(r.path)} does not exist yet; it will be created when you save.`, [], 'warn'];
-  }
-  else {
+  } else {
     Object.assign(d, { path: r.path, dir: dirname(r.path), mtimeMs: r.mtimeMs, bom: r.bom, utf8: r.utf8, readOnly: r.readOnly, externalWarned: null });
     setText(d, r.text);
     if (!r.utf8)
@@ -914,8 +904,7 @@ async function writeTo(d, p, expectMtimeMs, force) {
     rememberRecent(p);
     refreshDirty();
     return true;
-  }
-  catch (e) {
+  } catch (e) {
     const msg = e.message;
     if (/^(CHANGED|EXISTS): /.test(msg)) {
       if (d !== cur)
@@ -995,8 +984,7 @@ async function checkDisk(d = cur) {
   let st;
   try {
     st = await chromeApp.call('stat', { path: d.path });
-  }
-  catch {
+  } catch {
     return;
   }
   if (d.mtimeMs === null)
@@ -1058,8 +1046,7 @@ async function detachTab() {
   }
   try {
     await chromeApp.call('open', { file: d.path, view: d.viewOnly, newWindow: true });
-  }
-  catch (e) {
+  } catch (e) {
     return alertBox('Cannot detach', e.message);
   }
   await closeDoc(d, { quitting: true });
@@ -1096,8 +1083,7 @@ function buildQuery(text, input) {
     src = `\\b(?:${src})\\b`;
   try {
     return new RegExp(src, 'g' + (opt.case ? '' : 'i') + 'u');
-  }
-  catch {
+  } catch {
     input.classList.add('bad');
     return null;
   }
@@ -1285,8 +1271,7 @@ $('search').addEventListener('keydown', e => {
     e.preventDefault();
     rememberSearch($('search').value);
     findNext(e.shiftKey);
-  }
-  else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape') {
     e.preventDefault();
     cm.focus();
   }
@@ -1296,8 +1281,7 @@ for (const id of ['rd-find', 'rd-replace']) $(id).addEventListener('keydown', e 
   if (e.key === 'Enter') {
     e.preventDefault();
     replaceStep(e.shiftKey);
-  }
-  else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape') {
     e.preventDefault();
     closeReplace();
   }
@@ -1306,8 +1290,7 @@ $('jump-line').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
     doJump();
-  }
-  else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape') {
     e.preventDefault();
     closeJump();
   }
@@ -1403,9 +1386,9 @@ function sortLines(reverse) {
   if (!cm.somethingSelected()) {
     from = cm.firstLine();
     to = cm.lastLine();
-  }
-  else if (cm.getCursor('to').ch === 0 && to > from)
+  } else if (cm.getCursor('to').ch === 0 && to > from) {
     to--;
+  }
   const lines = [];
   for (let i = from; i <= to; i++)
     lines.push(cm.getLine(i));
@@ -1431,8 +1414,7 @@ function tabsToSpaces() {
           const n = width - (col % width);
           out += ' '.repeat(n);
           col += n;
-        }
-        else {
+        } else {
           out += ch;
           col++;
         }
@@ -1451,8 +1433,7 @@ async function clipboardCut() {
     await navigator.clipboard.writeText(cm.getSelection());
     if (editable())
       cm.replaceSelection('');
-  }
-  catch {
+  } catch {
     alertBox('Cut', 'This browser did not allow access to the clipboard here. Ctrl+X works.');
   }
 }
@@ -1461,8 +1442,7 @@ async function clipboardCopy() {
     return;
   try {
     await navigator.clipboard.writeText(cm.getSelection());
-  }
-  catch {
+  } catch {
     alertBox('Copy', 'This browser did not allow access to the clipboard here. Ctrl+C works.');
   }
 }
@@ -1471,8 +1451,7 @@ async function clipboardPaste() {
     return;
   try {
     cm.replaceSelection(await navigator.clipboard.readText());
-  }
-  catch {
+  } catch {
     alertBox('Paste', 'This browser did not allow reading the clipboard here. Ctrl+V works.');
   }
 }
@@ -1854,43 +1833,38 @@ function menuKey(e) {
     if (box !== main) {
       openMenu.sub.remove();
       openMenu.sub = null;
-    }
-    else {
+    } else {
       closeMenus();
       cm.focus();
     }
-  }
-  else if (k === 'ArrowDown')
+  } else if (k === 'ArrowDown') {
     setActive(box, firstEnabled(box, box._active + 1, 1));
-  else if (k === 'ArrowUp')
+  } else if (k === 'ArrowUp') {
     setActive(box, firstEnabled(box, box._active < 0 ? box._items.length - 1 : box._active - 1, -1));
-  else if (k === 'ArrowRight') {
+  } else if (k === 'ArrowRight') {
     const it = main._items[main._active];
     if (box === main && it && it.sub)
       chooseItem(main, main._active);
     else
       showMenu((openMenu.index + 1) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
-  }
-  else if (k === 'ArrowLeft') {
+  } else if (k === 'ArrowLeft') {
     if (box !== main) {
       openMenu.sub.remove();
       openMenu.sub = null;
-    }
-    else
+    } else {
       showMenu((openMenu.index - 1 + MENUS.length) % MENUS.length), setActive($('menu-popup'), firstEnabled($('menu-popup'), 0, 1));
-  }
-  else if (k === 'Enter' || k === ' ') {
+    }
+  } else if (k === 'Enter' || k === ' ') {
     if (box._active >= 0)
       chooseItem(box, box._active);
-  }
-  else if (k.length === 1 && !e.ctrlKey) {
+  } else if (k.length === 1 && !e.ctrlKey) {
     // Mnemonic letter
     const i = box._items.findIndex(it => it !== '-' && !it.disabled && /&(.)/.exec(it.label)?.[1].toLowerCase() === k.toLowerCase());
     if (i >= 0)
       chooseItem(box, i);
-  }
-  else
+  } else {
     return false;
+  }
   return true;
 }
 
@@ -2040,21 +2014,19 @@ buildToolbar();
       if (s[k] !== undefined)
         P[k] = s[k];
     }
-  }
-  catch {}
+  } catch {}
   try {
     HOME = (await chromeApp.call('list', { dir: '/' })).home;
-  }
-  catch {}
+  } catch {}
   applyPrefs();
   const q = new URLSearchParams(location.search);
   if (q.get('file')) {
     const d = await openPath(q.get('file'), { view: VIEW_START });
     if (!d)
       newTab(dirname(q.get('file')));
-  }
-  else
+  } else {
     newTab(q.get('dir') || HOME);
+  }
   if (MODE === 'window')
     chromeApp.post('focused');
 })();

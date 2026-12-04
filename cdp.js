@@ -47,8 +47,7 @@ class CDP extends EventEmitter {
         p.reject(new Error(`${p.method}: ${msg.error.message}`));
       else
         p.resolve(msg.result);
-    }
-    else {
+    } else {
       // Events: emitted as (params, sessionId) under their method name
       this.emit(msg.method, msg.params, msg.sessionId);
     }

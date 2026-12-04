@@ -35,8 +35,7 @@ function connect() {
     return;
   try {
     port = chrome.runtime.connectNative(HOST);
-  }
-  catch (e) {
+  } catch (e) {
     console.error('connectNative failed:', e);
     port = null;
     setTimeout(connect, retryMs);

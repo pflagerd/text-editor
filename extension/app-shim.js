@@ -36,13 +36,11 @@
     if (m.id && pending.has(m.id)) {
       const p = pending.get(m.id); pending.delete(m.id);
       m.error == null ? p.resolve(m.result) : p.reject(new Error(m.error));
-    }
-    else if (typeof m.event === 'string') {
+    } else if (typeof m.event === 'string') {
       for (const fn of listeners.get(m.event) || []) {
         try {
           fn(m.data);
-        }
-        catch (err) {
+        } catch (err) {
           console.error(err);
         }
       }

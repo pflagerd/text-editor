@@ -37,14 +37,12 @@ function nativeHost({ onMessage, onClose }) {
       let msg;
       try {
         msg = JSON.parse(text);
-      }
-      catch {
+      } catch {
         continue;
       }
       try {
         onMessage(msg);
-      }
-      catch (e) {
+      } catch (e) {
         console.error(e);
       }
     }

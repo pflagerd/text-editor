@@ -78,8 +78,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         try {
           if (await ev(expr))
             return true;
-        }
-        catch {}
+        } catch {}
         await sleep(50);
       }
       return false;
@@ -281,7 +280,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.key('s', { ctrl: true });
   await p.until('!document.title.startsWith("*")');
   check('CRLF line endings are kept on save', fs.readFileSync(crlf, 'utf8') === 'one\r\ntwo!\r\n', JSON.stringify(fs.readFileSync(crlf, 'utf8')));
-  await p.key('q', { ctrl: true });
+  // Not awaited: the window can close between keyDown and keyUp, and a
+  // message to a closed target may never be answered
+  p.key('q', { ctrl: true }).catch(() => {});
   const closed = async () => {
     for (let i = 0; i < 40; i++) {
       if (p.win.closedByPage)

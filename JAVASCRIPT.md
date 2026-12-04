@@ -23,24 +23,26 @@ These are what the samples consistently do, for example on
 - **Declarations:** `const` by default, `let` for a variable that is reassigned, never `var`.
 - **Callbacks:** arrow functions. Use `function` declarations for named helpers.
 - **Object literal braces:** a space inside them, as in `{ active: true }`.
+- **No line breaking:** there is no line-length limit. Don't wrap a long line, a long call or a long condition to
+  fit a width.
 - **Trailing commas** in multi-line object and array literals are allowed. The samples have none, but they make diffs
   smaller.
 
 ## Different from the samples
 
-The samples write `} else {` and `} catch (e) {` on one line. Here, `else`, `else if`, `catch` and `finally` start
-their own line, as the sections below describe. The samples also mix braced and unbraced one-statement bodies. Here
-the rule is fixed: a body that fits on one line goes on the next line, without braces.
+The samples mix braced and unbraced one-statement bodies. Here the rule is fixed: a body that fits on one line goes
+on the next line, without braces, unless another branch of the same `if` chain needs braces.
 
 The rules below cover `if` / `else if` / `else`, `for` (including `for…of` and `for…in`) and `try` / `catch` /
 `finally`.
 
 ## if / else if / else
 
-1. **Each keyword starts its own line.** `if (…)`, `else if (…)` and `else` each begin a line, aligned with one
-   another. `else` never follows `}` on the same line, and an `if` never follows other code on its line.
+1. **`else` and `else if` follow the `}` on the same line, as in the samples:** `} else {` and `} else if (…) {`.
+   An `if` never follows other code on its line.
 
-2. **A body that fits on one line goes on the next line, indented, without braces.**
+2. **When every body fits on one line, each goes on the next line, indented, without braces.** Then there is no `}`
+   to follow, so `else` and `else if` start their own lines, aligned with the `if`.
 
    ```js
    if (q.get('link'))
@@ -51,21 +53,24 @@ The rules below cover `if` / `else if` / `else`, `for` (including `for…of` and
      t = { dir: q.get('dir') || os.homedir() };
    ```
 
-3. **A body of more than one line has braces.** `{` goes at the end of the `if` / `else if` / `else` line. Each
-   statement goes on its own line, indented. `}` sits alone on its own line, aligned with the keyword.
+3. **When any body needs more than one line, every body in the chain has braces.** `{` goes at the end of the
+   `if` / `} else if` / `} else` line. Each statement goes on its own line, indented. The last `}` sits alone on its
+   own line, aligned with the `if`.
 
    ```js
    if (a === '-h' || a === '--help') {
      printHelp();
      process.exit(0);
-   }
-   else if (a.startsWith('-'))
+   } else if (a.startsWith('-')) {
      die(`Unknown option: ${a} (see --help)`);
+   } else {
+     o.target = a;
+   }
    ```
 
 4. **One statement that spans several lines because it embeds a multi-line `{…}`** starts on the `if` / `else if` /
    `else` line, with no braces of its own. The embedded block's contents are indented, and its closing `}` lines up
-   with the keyword.
+   with the keyword. It doesn't count as needing braces under rule 3.
 
    ```js
    if (q.get('link'))
@@ -103,17 +108,15 @@ for (const [id, c] of Object.entries(COMMANDS)) {
 
 JavaScript requires braces on all three, so the brace rules always apply.
 
-1. **Each keyword starts its own line.** `try`, `catch (…)` and `finally` each begin a line, aligned with one another.
-   `catch` and `finally` never follow `}` on the same line.
-2. **`{` goes at the end of the keyword's line.** Each statement goes on its own line, indented, and `}` sits alone on
-   its own line, aligned with the keyword.
-3. **An empty block may stay `{}`**, as in `catch {}`.
+1. **`catch` and `finally` follow the `}` on the same line, as in the samples:** `} catch (e) {` and `} finally {`.
+2. **`{` goes at the end of the keyword's line.** Each statement goes on its own line, indented, and the last `}` sits
+   alone on its own line, aligned with `try`.
+3. **An empty block may stay `{}`**, as in `} catch {}`.
 
 ```js
 try {
   p = decodeURIComponent(rest);
-}
-catch {
+} catch {
   throw new Error(`Badly encoded link: ${link}`);
 }
 ```

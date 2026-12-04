@@ -77,11 +77,11 @@ port.onMessage.addListener(msg => {
     frame = document.createElement('iframe');
     frame.src = 'app.html' + msg.ready.query;
     document.body.appendChild(frame);
-  }
-  else if (msg && msg.fatal)
+  } else if (msg && msg.fatal) {
     showError(msg.fatal);
-  else
+  } else {
     toApp(msg);
+  }
 });
 port.onDisconnect.addListener(() => {
   const why = (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'disconnected';

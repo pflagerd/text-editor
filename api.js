@@ -32,8 +32,7 @@ function writable(p) {
   try {
     fs.accessSync(p, fs.constants.W_OK);
     return true;
-  }
-  catch {
+  } catch {
     return false;
   }
 }
@@ -66,8 +65,7 @@ function makeApi({ openOther } = {}) {
       let text, utf8 = true;
       try {
         text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-      }
-      catch {
+      } catch {
         text = buf.toString('latin1');
         utf8 = false;
       }
@@ -148,8 +146,7 @@ function makeApi({ openOther } = {}) {
     async settingsGet() {
       try {
         return JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
-      }
-      catch {
+      } catch {
         return {};
       }
     },
@@ -159,8 +156,7 @@ function makeApi({ openOther } = {}) {
       let cur = {};
       try {
         cur = JSON.parse(fs.readFileSync(SETTINGS, 'utf8'));
-      }
-      catch {}
+      } catch {}
       Object.assign(cur, values || {});
       fs.mkdirSync(CONFIG_DIR, { recursive: true });
       fs.writeFileSync(SETTINGS, JSON.stringify(cur, null, 2) + '\n');
