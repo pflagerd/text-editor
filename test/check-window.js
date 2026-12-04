@@ -117,8 +117,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('window title is the file name', await p.ev('document.title') === 'problem.py', await p.ev('document.title'));
   check('one tab, named after the file', await tabs(p) === 'problem.py', await tabs(p));
   check('menu bar: File Edit Options Search Help', await p.ev('[...document.querySelectorAll("#menubar .mb")].map(b => b.textContent).join(" ")') === 'File Edit Options Search Help');
-  check('tool bar has FeatherPad\'s buttons', await p.ev('[...document.querySelectorAll("#toolbar button:not([hidden])")].map(b => b.dataset.cmd).join(",")') ===
-    'new,open,save,undo,redo,reload,find,replace,jump,sidePane,session');
+  check('tool bar has FeatherPad\'s buttons, plus the theme button', await p.ev('[...document.querySelectorAll("#toolbar button:not([hidden])")].map(b => b.dataset.cmd).join(",")') ===
+    'new,open,save,undo,redo,reload,find,replace,jump,sidePane,session,theme');
   check('syntax is Python, and highlighted', await p.ev('cur.language') === 'Python' && await p.until('document.querySelector(".cm-keyword")'));
   check('status bar: Encoding UTF-8, Lines 7, Words 11',
     await p.until('$("st-enc").textContent === "UTF-8" && $("st-lines").textContent === "7" && $("st-words").textContent === "11"'),
@@ -263,6 +263,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.ev('closeDoc(cur)');
   await p.until('docs.length === 1');
   await p.key('p', { ctrl: true, alt: true });
+
+  // The theme button cycles Automatic → Light → Dark → Automatic, and is saved
+  const themeSaved = () => JSON.parse(fs.readFileSync(path.join(tmp, 'config', 'text-editor', 'settings.json'), 'utf8')).theme;
+  const theme0 = await p.ev('P.theme');
+  await p.click('#toolbar [data-cmd="theme"]');
+  await p.click('#toolbar [data-cmd="theme"]');
+  check('the theme button cycles Automatic → Light → Dark', theme0 === 'auto' && await p.until('P.theme === "dark" && document.documentElement.dataset.theme === "dark"') && /Dark/.test(await p.ev('document.querySelector(\'#toolbar [data-cmd="theme"]\').title')));
+  check('… and saves it', await p.until('true') && themeSaved() === 'dark', themeSaved());
+  await p.click('#toolbar [data-cmd="theme"]');
+  check('… then back to Automatic', await p.until('P.theme === "auto"'));
 
   // 8. Menus
   await p.click('#menubar .mb:nth-child(1)');

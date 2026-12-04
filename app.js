@@ -54,6 +54,7 @@ const ICONS = {
   jump:     '<path d="m5 6 6 6-6 6"/><path d="m12 6 6 6-6 6"/>',
   sidepane: '<rect x="3.5" y="4.5" width="17" height="15" rx="1"/><rect class="fill" x="4" y="5" width="6" height="14"/>',
   session:  '<path d="M7 3.5h10v17l-5-4-5 4z"/>',
+  theme:    '<circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/>',
   edit:     '<path d="m4 20 1-4.5L15.5 5l3.5 3.5L8.5 19z"/><path d="m13.5 7 3.5 3.5"/>',
   down:     '<path d="m6 9 6 6 6-6"/>',
   up:       '<path d="m6 15 6-6 6 6"/>',
@@ -1326,6 +1327,9 @@ const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyPrefs() {
   const dark = P.theme === 'dark' || (P.theme === 'auto' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const tb = document.querySelector('#toolbar [data-cmd="theme"]');
+  if (tb)
+    tb.title = THEME_TIP[P.theme] || THEME_TIP.auto;
   document.documentElement.style.setProperty('--font-size', P.fontSize + 'px');
   if (P.fontFamily)
     document.documentElement.style.setProperty('--font-family', `"${P.fontFamily.replace(/"/g, '')}", monospace`);
@@ -1341,6 +1345,20 @@ function applyPrefs() {
   cm.refresh();
 }
 darkQuery.addEventListener('change', applyPrefs);
+
+// The toolbar's theme button cycles Automatic → Light → Dark, as in
+// dolphin-lite-web; Preferences has the same setting
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_TIP = {
+  auto: 'Theme: Automatic (follows the desktop). Click for Light',
+  light: 'Theme: Light. Click for Dark',
+  dark: 'Theme: Dark. Click for Automatic',
+};
+function cycleTheme() {
+  P.theme = THEMES[(THEMES.indexOf(P.theme) + 1) % THEMES.length];
+  applyPrefs();
+  savePrefs(['theme']);
+}
 function toggle(k) { P[k] = !P[k]; applyPrefs(); savePrefs([k]); }
 const zoom = d => { P.fontSize = d === 0 ? 14 : Math.min(48, Math.max(7, P.fontSize + d)); applyPrefs(); savePrefs(['fontSize']); };
 
@@ -1634,6 +1652,7 @@ const COMMANDS = {
   syntax:     C('&Syntax Highlighting', 'Ctrl+Shift+H', () => toggle('syntax'), { checked: () => P.syntax }),
   font:       C('&Font', '', fontDialog),
   prefs:      C('&Preferences', 'Ctrl+Shift+P', preferences),
+  theme:      C('Next &Theme (Automatic, Light, Dark)', '', cycleTheme),
 
   find:       C('&Find', 'Ctrl+F', focusSearch),
   replace:    C('&Replace', 'Ctrl+R', openReplace),
@@ -1672,7 +1691,7 @@ const MENUS = [
   { label: '&Edit', items: ['edit', '-', 'undo', 'redo', '-', 'cut', 'copy', 'paste', 'del', '-', 'selectAll', '-', 'softTab', '-',
     'upper', 'lower', 'startCase', '-', 'sort', 'rsort', '-', 'date'] },
   { label: '&Options', items: ['lineNumbers', 'wrap', 'indent', 'syntax', '-',
-    { sub: '&Encoding', items: () => encodingItems() }, { sub: 'S&yntax', items: () => languageItems() }, '-', 'font', 'prefs'] },
+    { sub: '&Encoding', items: () => encodingItems() }, { sub: 'S&yntax', items: () => languageItems() }, '-', 'font', 'theme', 'prefs'] },
   { label: '&Search', items: ['find', 'replace', 'jump'] },
   { label: '&Help', items: ['help', 'about'] },
 ];
@@ -1880,7 +1899,7 @@ function menuKey(e) {
 
 // ── Tool bar (FeatherPad's mainToolBar) ──
 const TOOLBAR = [['new', 'new'], ['open', 'open'], ['save', 'save'], '-', ['undo', 'undo'], ['redo', 'redo'], ['reload', 'reload'], '-',
-  ['find', 'find'], ['replace', 'replace'], ['jump', 'jump'], '-', ['sidePane', 'sidepane'], ['session', 'session'], '-', ['edit', 'edit']];
+  ['find', 'find'], ['replace', 'replace'], ['jump', 'jump'], '-', ['sidePane', 'sidepane'], ['session', 'session'], '-', ['edit', 'edit'], ['theme', 'theme']];
 function buildToolbar() {
   const bar = $('toolbar');
   for (const t of TOOLBAR) {

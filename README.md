@@ -11,7 +11,7 @@ window over the DevTools protocol through a pipe. There is no HTTP server, no TC
 The window is laid out like FeatherPad's (its [`fp.ui`](https://github.com/tsujan/FeatherPad/blob/master/featherpad/fp.ui)):
 a menu bar (File, Edit, Options, Search, Help), a tool bar (New, Open, Save | Undo, Redo, Reload | Find, Replace,
 Jump to | Side-Pane, Session), the files as tabs, a search bar along the bottom, and a status bar with Encoding,
-Lines, Sel. Chars and Words. Colours are KDE Breeze Light, or Breeze Dark (Options → Preferences, or follow the
+Lines, Sel. Chars and Words. Colours are KDE Breeze Light, or Breeze Dark (the ◐ button at the right of the tool bar cycles Automatic → Light → Dark; also Options → Preferences; Automatic follows the
 desktop). The menus' items and shortcuts are FeatherPad's.
 
 Windows started by `launch` are Chrome *app* windows: no address bar or Chrome tab strip, and Chrome keeps none of
